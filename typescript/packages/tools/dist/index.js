@@ -153312,6 +153312,10 @@ external_exports.object({
   cintelObservationOperatorSid: external_exports.string().optional(),
   cintelSummaryOperatorSid: external_exports.string().optional()
 });
+external_exports.object({
+  host: external_exports.string().default("0.0.0.0"),
+  port: external_exports.number().int().positive().default(3e3)
+});
 
 // ../core/src/types/conversation.ts
 var ParticipantAddressTypeSchema = external_exports.enum([
@@ -153568,12 +153572,72 @@ external_exports.object({
   message: external_exports.string()
 });
 
-// ../core/src/types/voice.ts
-external_exports.object({
-  host: external_exports.string().default("0.0.0.0"),
-  port: external_exports.number().int().positive().default(3e3),
-  path: external_exports.string().default("/twiml"),
-  webhookPath: external_exports.string().default("/voice")
+// ../core/src/types/crelay.ts
+var LanguageAttributesSchema = external_exports.object({
+  /** Language code (e.g., 'en-US', 'es-ES', 'en-AU') */
+  code: external_exports.string(),
+  /** TTS provider for this language */
+  ttsProvider: external_exports.string().optional(),
+  /** TTS voice for this language */
+  voice: external_exports.string().optional(),
+  /** TTS language (may differ from code) */
+  ttsLanguage: external_exports.string().optional(),
+  /** Transcription provider for this language */
+  transcriptionProvider: external_exports.string().optional(),
+  /** Speech model for transcription */
+  speechModel: external_exports.string().optional(),
+  /** Transcription language (may differ from code) */
+  transcriptionLanguage: external_exports.string().optional()
+});
+var ConversationRelayAttributesSchema = external_exports.object({
+  /** WebSocket URL for ConversationRelay (required) */
+  url: external_exports.string().url(),
+  // Welcome greeting settings
+  /** Initial greeting to play when call connects */
+  welcomeGreeting: external_exports.string().optional(),
+  /** Whether welcome greeting can be interrupted */
+  welcomeGreetingInterruptible: external_exports.enum(["any", "speech", "none"]).optional(),
+  // Transcription settings
+  /** Transcription provider (e.g., 'Deepgram', 'Google') */
+  transcriptionProvider: external_exports.string().optional(),
+  /** Language for transcription (e.g., 'en-US') */
+  transcriptionLanguage: external_exports.string().optional(),
+  /** Speech model for transcription (e.g., 'nova-3-general') */
+  speechModel: external_exports.string().optional(),
+  // TTS settings
+  /** Text-to-speech provider (e.g., 'Google', 'ElevenLabs') */
+  ttsProvider: external_exports.string().optional(),
+  /** Language for TTS (e.g., 'en-US') */
+  ttsLanguage: external_exports.string().optional(),
+  /** Voice identifier for TTS (e.g., 'en-US-Journey-O') */
+  voice: external_exports.string().optional(),
+  /** ElevenLabs text normalization setting */
+  elevenlabsTextNormalization: external_exports.string().optional(),
+  // Interaction settings
+  /** When agent speech can be interrupted */
+  interruptible: external_exports.enum(["any", "speech", "none"]).optional(),
+  /** Interrupt detection sensitivity */
+  interruptSensitivity: external_exports.enum(["low", "medium", "high"]).optional(),
+  /** Enable DTMF tone detection */
+  dtmfDetection: external_exports.boolean().optional(),
+  /** Recognition hints for domain-specific vocabulary */
+  hints: external_exports.string().optional(),
+  /** Whether prompts should be reported when TTS is playing and interrupt is disabled */
+  reportInputDuringAgentSpeech: external_exports.boolean().optional(),
+  // Advanced settings
+  /** Enable partial prompts (streaming) */
+  partialPrompts: external_exports.boolean().optional(),
+  /** Enable profanity filtering */
+  profanityFilter: external_exports.boolean().optional(),
+  /** Allow preemption of agent speech */
+  preemptible: external_exports.boolean().optional(),
+  /** Default language code */
+  language: external_exports.string().optional(),
+  /** Debug options for troubleshooting (string per SDK, not boolean) */
+  debug: external_exports.string().optional(),
+  // Intelligence service
+  /** Conversational Intelligence Service ID or unique name */
+  intelligenceService: external_exports.string().optional()
 });
 external_exports.object({
   conversation_id: external_exports.string().optional(),
@@ -153618,14 +153682,38 @@ external_exports.object({
   token: external_exports.string(),
   last: external_exports.boolean().optional().default(true)
 });
+ConversationRelayAttributesSchema.extend({
+  /** Optional language configurations as child <Language> elements */
+  languages: external_exports.array(LanguageAttributesSchema).optional()
+});
 external_exports.object({
+  // Core Twilio identifiers (required)
   AccountSid: external_exports.string(),
   CallSid: external_exports.string(),
-  CallStatus: external_exports.string(),
-  // 'in-progress', 'completed', 'busy', 'no-answer', 'failed'
+  /** Call status with strict type checking for all valid Twilio call states */
+  CallStatus: external_exports.enum([
+    "queued",
+    "initiated",
+    "ringing",
+    "in-progress",
+    "completed",
+    "busy",
+    "no-answer",
+    "failed",
+    "canceled"
+  ]),
+  // Call participants (required)
   From: external_exports.string(),
   To: external_exports.string(),
-  Direction: external_exports.string().optional(),
+  /** Direction of the call */
+  Direction: external_exports.enum(["inbound", "outbound-api", "outbound-dial"]),
+  // Standard voice webhook parameters (optional)
+  ApiVersion: external_exports.string().optional(),
+  ForwardedFrom: external_exports.string().optional(),
+  CallerName: external_exports.string().optional(),
+  ParentCallSid: external_exports.string().optional(),
+  ApplicationSid: external_exports.string().optional(),
+  // ConversationRelay session information (optional)
   SessionId: external_exports.string().optional(),
   SessionStatus: external_exports.string().optional(),
   SessionDuration: external_exports.string().optional(),
@@ -153777,6 +153865,9 @@ __toESM(require_receiver());
 __toESM(require_sender());
 __toESM(require_websocket());
 __toESM(require_websocket_server());
+
+// ../core/src/channels/voice.ts
+__toESM(require_VoiceResponse());
 
 // ../core/src/util/flex.ts
 __toESM(require_VoiceResponse());
