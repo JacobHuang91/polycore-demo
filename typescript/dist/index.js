@@ -2,11 +2,15 @@ import { z } from 'zod';
 export { z } from 'zod';
 import { config } from 'dotenv';
 import pino from 'pino';
-import Twilio from 'twilio';
+import twilio from 'twilio';
 import { WebSocket } from 'ws';
 import VoiceResponse from 'twilio/lib/twiml/VoiceResponse.js';
+import Fastify from 'fastify';
+import formbody from '@fastify/formbody';
+import websocket from '@fastify/websocket';
+import gracefulShutdown from 'fastify-graceful-shutdown';
 
-// src/types/tac.ts
+// packages/core/src/types/tac.ts
 var EnvironmentSchema = z.enum(["dev", "stage", "prod"]).default("prod");
 var ChannelTypeSchema = z.enum(["sms", "voice"]);
 var TACConfigSchema = z.object({
@@ -67,7 +71,7 @@ var VoiceServerConfigSchema = z.object({
   port: z.number().int().positive().default(3e3)
 });
 
-// src/types/conversation.ts
+// packages/core/src/types/conversation.ts
 var ParticipantAddressTypeSchema = z.enum([
   "VOICE",
   "SMS",
@@ -167,7 +171,7 @@ var ConversationParticipantSchema = z.object({
   updatedAt: z.string().optional()
 });
 
-// src/types/tac.ts
+// packages/core/src/types/tac.ts
 var TACChannelTypeSchema = z.enum([
   "VOICE",
   "SMS",
@@ -221,7 +225,7 @@ var TACCommunicationSchema = z.object({
   account_id: z.string().optional()
 });
 
-// src/lib/tac-memory-response.ts
+// packages/core/src/lib/tac-memory-response.ts
 function isMemoryRetrievalResponse(data) {
   return !Array.isArray(data);
 }
@@ -665,7 +669,7 @@ var KnowledgeSearchResponseSchema = z.object({
   chunks: z.array(KnowledgeChunkResultSchema)
 });
 
-// src/lib/config.ts
+// packages/core/src/lib/config.ts
 var TACConfig = class _TACConfig {
   environment;
   twilioAccountSid;
@@ -805,7 +809,7 @@ function createLogger(options) {
   return pino(pinoOptions);
 }
 
-// src/clients/memory.ts
+// packages/core/src/clients/memory.ts
 var MemoryClient = class {
   baseUrl;
   credentials;
@@ -1098,7 +1102,7 @@ var MemoryClient = class {
   }
 };
 
-// src/clients/conversation.ts
+// packages/core/src/clients/conversation.ts
 var ConversationClient = class {
   baseUrl;
   credentials;
@@ -1336,7 +1340,7 @@ var ConversationClient = class {
   }
 };
 
-// src/clients/knowledge.ts
+// packages/core/src/clients/knowledge.ts
 var KnowledgeClient = class {
   baseUrl;
   credentials;
@@ -1458,7 +1462,7 @@ var KnowledgeClient = class {
   }
 };
 
-// src/lib/operator-result-processor.ts
+// packages/core/src/lib/operator-result-processor.ts
 function extractProfileIds(operatorResult) {
   const profileIds = [];
   if (operatorResult.executionDetails?.participants) {
@@ -1800,7 +1804,7 @@ var OperatorResultProcessor = class {
   }
 };
 
-// src/lib/tac.ts
+// packages/core/src/lib/tac.ts
 var TAC = class {
   config;
   logger;
@@ -2270,7 +2274,7 @@ var TAC = class {
   }
 };
 
-// src/channels/base.ts
+// packages/core/src/channels/base.ts
 var BaseChannel = class {
   tac;
   config;
@@ -2423,7 +2427,7 @@ var SMSChannel = class extends BaseChannel {
   smsCallbacks;
   constructor(tac) {
     super(tac);
-    this.twilioClient = Twilio(this.config.twilioAccountSid, this.config.twilioAuthToken);
+    this.twilioClient = twilio(this.config.twilioAccountSid, this.config.twilioAuthToken);
     this.smsCallbacks = {};
   }
   get channelType() {
@@ -3334,6 +3338,635 @@ function handleFlexHandoffLogic(formData, flexWorkflowSid) {
   }
 }
 
-export { AuthorInfoSchema, BaseChannel, BuiltInTools, ChannelTypeSchema, CintelParticipantSchema, CommunicationContentSchema, CommunicationParticipantSchema, CommunicationSchema, ConversationAddressSchema, ConversationClient, ConversationIntelligenceConfigSchema, ConversationParticipantSchema, ConversationRelayAttributesSchema, ConversationRelayCallbackPayloadSchema, ConversationRelayConfigSchema, ConversationResponseSchema, ConversationSessionSchema, ConversationSummaryItemSchema, CreateConversationSummariesResponseSchema, CreateObservationResponseSchema, CustomParametersSchema, EMPTY_MEMORY_RESPONSE, EnvironmentSchema, EnvironmentVariables, ExecutionDetailsSchema, HandoffDataSchema, IntelligenceConfigurationSchema, InterruptMessageSchema, JSONSchemaSchema, KnowledgeBaseSchema, KnowledgeBaseStatusSchema, KnowledgeChunkResultSchema, KnowledgeClient, KnowledgeSearchResponseSchema, LanguageAttributesSchema, MemoryChannelTypeSchema, MemoryClient, MemoryCommunicationContentSchema, MemoryCommunicationSchema, MemoryDeliveryStatusSchema, MemoryParticipantSchema, MemoryParticipantTypeSchema, MemoryRetrievalRequestSchema, MemoryRetrievalResponseSchema, MessageDirectionSchema, ObservationInfoSchema, OpenAIToolSchema, OperatorProcessingResultSchema, OperatorResultEventSchema, OperatorResultProcessor, OperatorResultSchema, OperatorSchema, ParticipantAddressSchema, ParticipantAddressTypeSchema, ProfileLookupResponseSchema, ProfileResponseSchema, PromptMessageSchema, SMSChannel, SessionInfoSchema, SessionMessageSchema, SetupMessageSchema, SummaryInfoSchema, TAC, TACChannelTypeSchema, TACCommunicationAuthorSchema, TACCommunicationContentSchema, TACCommunicationSchema, TACConfig, TACConfigSchema, TACDeliveryStatusSchema, TACMemoryResponse, TACParticipantTypeSchema, TextTokenMessageSchema, ToolExecutionResultSchema, TranscriptionSchema, TranscriptionWordSchema, VoiceChannel, VoiceServerConfigSchema, WebSocketMessageSchema, computeServiceUrls, createLogger, handleFlexHandoffLogic, isConversationId, isParticipantId, isProfileId };
+// packages/tools/src/lib/builder.ts
+var TACTool = class {
+  constructor(name, description, parameters, implementation) {
+    this.name = name;
+    this.description = description;
+    this.parameters = parameters;
+    this.implementation = implementation;
+  }
+  /**
+   * Convert to OpenAI function calling format
+   */
+  toOpenAIFormat() {
+    return {
+      type: "function",
+      function: {
+        name: this.name,
+        description: this.description,
+        parameters: this.parameters
+      }
+    };
+  }
+  /**
+   * Convert to Anthropic tool calling format
+   */
+  toAnthropicFormat() {
+    return {
+      name: this.name,
+      description: this.description,
+      input_schema: this.parameters
+    };
+  }
+  /**
+   * Convert to JSON string (OpenAI format by default)
+   */
+  toJSON() {
+    return JSON.stringify(this.toOpenAIFormat(), null, 2);
+  }
+};
+function defineTool(name, description, parameters, implementation) {
+  if (!name) {
+    throw new Error("Tool name is required");
+  }
+  if (!description) {
+    throw new Error("Tool description is required");
+  }
+  if (!parameters) {
+    throw new Error("Tool parameters schema is required");
+  }
+  if (!implementation) {
+    throw new Error("Tool implementation is required");
+  }
+  return new TACTool(name, description, parameters, implementation);
+}
+
+// packages/tools/src/built-in/memory.ts
+function createMemoryRetrievalTool(memoryClient, serviceSid, profileId) {
+  return defineTool(
+    BuiltInTools.RETRIEVE_MEMORY,
+    "Retrieve user memories including observations, summaries, and conversation history",
+    {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "Optional semantic search query to filter memories"
+        },
+        start_date: {
+          type: "string",
+          description: "Optional start date for filtering memories (ISO 8601 format)"
+        },
+        end_date: {
+          type: "string",
+          description: "Optional end date for filtering memories (ISO 8601 format)"
+        },
+        observation_limit: {
+          type: "number",
+          description: "Maximum number of observations to retrieve (default: 10)"
+        },
+        summary_limit: {
+          type: "number",
+          description: "Maximum number of summaries to retrieve (default: 5)"
+        },
+        session_limit: {
+          type: "number",
+          description: "Maximum number of sessions to retrieve (default: 3)"
+        }
+      },
+      required: [],
+      // No required parameters
+      description: "Retrieve memories for the current user"
+    },
+    async (params) => {
+      if (!profileId) {
+        throw new Error("No profile ID available for memory retrieval");
+      }
+      const request = {
+        query: params.query,
+        start_date: params.start_date,
+        end_date: params.end_date,
+        observation_limit: params.observation_limit ?? 10,
+        summary_limit: params.summary_limit ?? 5,
+        session_limit: params.session_limit ?? 3
+      };
+      return memoryClient.retrieveMemories(serviceSid, profileId, request);
+    }
+  );
+}
+function createMemoryTools(memoryClient, serviceSid) {
+  return {
+    /**
+     * Create memory tool for specific profile
+     */
+    forProfile: (profileId) => createMemoryRetrievalTool(memoryClient, serviceSid, profileId),
+    /**
+     * Create memory tool for current session
+     */
+    forSession: (profileId) => createMemoryRetrievalTool(memoryClient, serviceSid, profileId)
+  };
+}
+
+// packages/tools/src/built-in/messaging.ts
+function createSendMessageTool(channel, conversationId) {
+  return defineTool(
+    BuiltInTools.SEND_MESSAGE,
+    "Send a message to the user in the current conversation",
+    {
+      type: "object",
+      properties: {
+        message: {
+          type: "string",
+          description: "The message content to send to the user"
+        },
+        metadata: {
+          type: "object",
+          description: "Optional metadata to include with the message"
+        }
+      },
+      required: ["message"],
+      description: "Send a message to the user"
+    },
+    async (params) => {
+      try {
+        await channel.sendResponse(conversationId, params.message, params.metadata);
+        return {
+          success: true,
+          message_id: `msg_${Date.now()}`
+          // Simple ID generation
+        };
+      } catch (error) {
+        return {
+          success: false,
+          error: error instanceof Error ? error.message : String(error)
+        };
+      }
+    }
+  );
+}
+function createMessagingTools() {
+  return {
+    /**
+     * Create send message tool for specific channel and conversation
+     */
+    forConversation: (channel, conversationId) => createSendMessageTool(channel, conversationId)
+  };
+}
+
+// packages/tools/src/built-in/handoff.ts
+function createHandoffTool(tac, conversationId) {
+  return defineTool(
+    BuiltInTools.ESCALATE_TO_HUMAN,
+    "Escalate the conversation to a human agent when the AI cannot help further",
+    {
+      type: "object",
+      properties: {
+        reason: {
+          type: "string",
+          description: "The reason for escalating to a human agent"
+        },
+        urgency: {
+          type: "string",
+          enum: ["low", "medium", "high"],
+          description: "The urgency level of the handoff (default: medium)"
+        },
+        context: {
+          type: "string",
+          description: "Additional context to provide to the human agent"
+        },
+        metadata: {
+          type: "object",
+          description: "Optional metadata for the handoff"
+        }
+      },
+      required: ["reason"],
+      description: "Escalate to human agent"
+    },
+    async (params) => {
+      try {
+        let fullReason = params.reason;
+        if (params.context) {
+          fullReason += `
+
+Additional Context: ${params.context}`;
+        }
+        if (params.urgency) {
+          fullReason += `
+
+Urgency: ${params.urgency}`;
+        }
+        await tac.triggerHandoff(conversationId, fullReason);
+        return {
+          success: true,
+          handoff_id: `handoff_${Date.now()}`,
+          estimated_wait_time: getEstimatedWaitTime(params.urgency ?? "medium")
+        };
+      } catch (error) {
+        return {
+          success: false,
+          handoff_id: `failed_${Date.now()}`,
+          error: error instanceof Error ? error.message : String(error)
+        };
+      }
+    }
+  );
+}
+function getEstimatedWaitTime(urgency) {
+  switch (urgency) {
+    case "high":
+      return "< 2 minutes";
+    case "medium":
+      return "2-5 minutes";
+    case "low":
+      return "5-10 minutes";
+    default:
+      return "2-5 minutes";
+  }
+}
+function createHandoffTools() {
+  return {
+    /**
+     * Create handoff tool for specific TAC instance and conversation
+     */
+    forConversation: (tac, conversationId) => createHandoffTool(tac, conversationId)
+  };
+}
+
+// packages/tools/src/built-in/knowledge.ts
+function createKnowledgeSearchTool(knowledgeClient, knowledgeBaseId, config2) {
+  const topK = config2.topK ?? 5;
+  return defineTool(
+    config2.name,
+    config2.description,
+    {
+      type: "object",
+      properties: {
+        query: {
+          type: "string",
+          description: "The search query to find relevant knowledge"
+        }
+      },
+      required: ["query"],
+      description: config2.description
+    },
+    async (params) => {
+      return knowledgeClient.searchKnowledgeBase(knowledgeBaseId, params.query, topK);
+    }
+  );
+}
+async function createKnowledgeSearchToolAsync(knowledgeClient, knowledgeBaseId, config2) {
+  let name = config2?.name;
+  let description = config2?.description;
+  if (!name || !description) {
+    const kb = await knowledgeClient.getKnowledgeBase(knowledgeBaseId);
+    if (!name) {
+      const normalized = kb.displayName.toLowerCase().trim().replace(/[^a-z0-9]+/g, "_").replace(/_+/g, "_").replace(/^_+|_+$/g, "");
+      name = normalized ? `search_${normalized}` : "search_knowledge_base";
+    }
+    if (!description) {
+      description = kb.description || `Search the ${kb.displayName} knowledge base`;
+    }
+  }
+  const toolConfig = {
+    name,
+    description
+  };
+  if (config2?.topK !== void 0) {
+    toolConfig.topK = config2.topK;
+  }
+  return createKnowledgeSearchTool(knowledgeClient, knowledgeBaseId, toolConfig);
+}
+function createKnowledgeTools(knowledgeClient) {
+  return {
+    /**
+     * Create knowledge search tool with explicit config
+     */
+    forKnowledgeBase: (knowledgeBaseId, config2) => createKnowledgeSearchTool(knowledgeClient, knowledgeBaseId, config2),
+    /**
+     * Create knowledge search tool with auto-fetched metadata
+     */
+    forKnowledgeBaseAsync: (knowledgeBaseId, config2) => createKnowledgeSearchToolAsync(knowledgeClient, knowledgeBaseId, config2)
+  };
+}
+var DEFAULT_CONFIG = {
+  voice: {
+    host: "0.0.0.0",
+    port: 3e3
+  },
+  webhookPaths: {
+    sms: "/webhook",
+    twiml: "/twiml",
+    ws: "/ws",
+    conversationRelayCallback: "/conversation-relay-callback"
+  },
+  development: false,
+  validateWebhooks: true
+};
+var TACServer = class {
+  fastify;
+  tac;
+  config;
+  constructor(tac, config2 = {}) {
+    this.tac = tac;
+    this.config = { ...DEFAULT_CONFIG, ...config2 };
+    this.fastify = Fastify({
+      logger: this.config.development ? {
+        level: process.env.LOG_LEVEL || "info",
+        transport: {
+          target: "pino-pretty",
+          options: {
+            colorize: true
+          }
+        }
+      } : {
+        level: process.env.LOG_LEVEL || "info"
+      },
+      ...config2.fastify
+    });
+  }
+  /**
+   * Get the full URL for webhook validation
+   * Handles X-Forwarded-* headers for proxy/ngrok scenarios
+   */
+  getWebhookUrl(request) {
+    const proto = request.headers["x-forwarded-proto"] || "https";
+    const host = request.headers["x-forwarded-host"] || request.headers.host || "";
+    return `${proto}://${host}${request.url}`;
+  }
+  /**
+   * Register global Twilio webhook signature validation hook
+   */
+  registerWebhookValidation() {
+    if (!this.config.validateWebhooks) {
+      return;
+    }
+    this.fastify.addHook("preHandler", (request, reply, done) => {
+      if (request.method === "GET") {
+        done();
+        return;
+      }
+      const signature = request.headers["x-twilio-signature"];
+      const url = this.getWebhookUrl(request);
+      const authToken = this.tac.getConfig().twilioAuthToken;
+      let isValid;
+      if (request.url.includes("bodySHA256=")) {
+        const body = typeof request.body === "string" ? request.body : JSON.stringify(request.body);
+        isValid = twilio.validateRequestWithBody(authToken, signature, url, body);
+      } else {
+        const params = request.body || {};
+        isValid = twilio.validateRequest(authToken, signature, url, params);
+      }
+      if (!isValid) {
+        this.fastify.log.warn(
+          { url, hasSignature: !!signature },
+          "Invalid Twilio webhook signature"
+        );
+        void reply.code(403).send({ error: "Invalid webhook signature" });
+        done();
+        return;
+      }
+      done();
+    });
+  }
+  /**
+   * Setup routes
+   */
+  async setupRoutes() {
+    this.fastify.post(
+      this.config.webhookPaths.sms || "/sms",
+      async (request, reply) => {
+        try {
+          const smsChannel = this.tac.getChannel("sms");
+          if (!smsChannel) {
+            await reply.code(500).send({ error: "SMS channel not available" });
+            return;
+          }
+          await smsChannel.processWebhook(request.body);
+          await reply.code(200).send({ status: "ok" });
+        } catch (error) {
+          this.fastify.log.error(
+            "SMS webhook error: " + (error instanceof Error ? error.message : String(error))
+          );
+          await reply.code(500).send({
+            error: "Internal server error",
+            message: error instanceof Error ? error.message : String(error)
+          });
+        }
+      }
+    );
+    this.fastify.post(
+      this.config.webhookPaths.twiml || "/twiml",
+      async (request, reply) => {
+        try {
+          const voiceChannel = this.tac.getChannel("voice");
+          if (!voiceChannel) {
+            await reply.code(500).send({ error: "Voice channel not available" });
+            return;
+          }
+          const formData = request.body;
+          const fromNumber = formData["From"] || "";
+          const toNumber = formData["To"] || "";
+          const callSid = formData["CallSid"] || "";
+          const protocol = request.headers["x-forwarded-proto"] || "http";
+          const host = request.headers.host;
+          const websocketUrl = `${protocol === "https" ? "wss" : "ws"}://${host}${this.config.webhookPaths.ws || "/ws"}`;
+          const callbackUrl = `${protocol}://${host}${this.config.webhookPaths.conversationRelayCallback || "/conversation-relay-callback"}`;
+          const twiml = await voiceChannel.handleIncomingCall({
+            toNumber,
+            fromNumber,
+            callSid,
+            actionUrl: callbackUrl,
+            conversationRelayConfig: {
+              url: websocketUrl,
+              ...this.config.conversationRelayConfig
+            }
+          });
+          await reply.type("application/xml").send(twiml);
+        } catch (error) {
+          this.fastify.log.error(
+            "TwiML generation error: " + (error instanceof Error ? error.message : String(error))
+          );
+          await reply.code(500).send({
+            error: "Internal server error",
+            message: error instanceof Error ? error.message : String(error)
+          });
+        }
+      }
+    );
+    this.fastify.post(
+      this.config.webhookPaths.conversationRelayCallback || "/conversation-relay-callback",
+      async (request, reply) => {
+        try {
+          const voiceChannel = this.tac.getChannel("voice");
+          if (!voiceChannel) {
+            await reply.code(500).send({ error: "Voice channel not available" });
+            return;
+          }
+          const formData = request.body;
+          const parseResult = ConversationRelayCallbackPayloadSchema.safeParse(formData);
+          if (!parseResult.success) {
+            this.fastify.log.error(
+              { errors: parseResult.error.errors },
+              "Invalid ConversationRelay callback payload"
+            );
+            await reply.code(400).send({ error: "Invalid payload" });
+            return;
+          }
+          const result = await voiceChannel.handleConversationRelayCallback(
+            parseResult.data,
+            this.config.handoffHandler
+          );
+          await reply.code(result.status).type(result.contentType).send(result.content);
+        } catch (error) {
+          this.fastify.log.error(
+            "ConversationRelay callback error: " + (error instanceof Error ? error.message : String(error))
+          );
+          await reply.code(500).send({ error: "Internal server error" });
+        }
+      }
+    );
+    await this.fastify.register((fastify) => {
+      fastify.get(
+        this.config.webhookPaths.ws || "/ws",
+        { websocket: true },
+        (socket) => {
+          const voiceChannel = this.tac.getChannel("voice");
+          if (!voiceChannel) {
+            socket.terminate();
+            return;
+          }
+          voiceChannel.handleWebSocketConnection(socket);
+        }
+      );
+    });
+    if (this.config.webhookPaths.cintel) {
+      this.fastify.post(
+        this.config.webhookPaths.cintel,
+        async (request, reply) => {
+          if (!this.tac.isCintelEnabled()) {
+            await reply.code(400).send({
+              error: "Conversation Intelligence is not enabled",
+              message: "Set TWILIO_TAC_CI_CONFIGURATION_ID and memory credentials to enable CI processing"
+            });
+            return;
+          }
+          try {
+            this.fastify.log.info("Processing Conversation Intelligence webhook");
+            const result = await this.tac.processCintelEvent(request.body);
+            if (result.success) {
+              if (result.skipped) {
+                this.fastify.log.debug({ reason: result.skipReason }, "CI event skipped");
+              } else {
+                this.fastify.log.info(
+                  { eventType: result.eventType, createdCount: result.createdCount },
+                  "CI event processed"
+                );
+              }
+            } else {
+              this.fastify.log.error({ error: result.error }, "CI event processing failed");
+            }
+            await reply.send(result);
+          } catch (error) {
+            this.fastify.log.error(
+              "CI webhook error: " + (error instanceof Error ? error.message : String(error))
+            );
+            await reply.code(500).send({
+              success: false,
+              error: error instanceof Error ? error.message : String(error)
+            });
+          }
+        }
+      );
+    }
+  }
+  /**
+   * Start the server
+   */
+  async start() {
+    try {
+      await this.fastify.register(formbody);
+      await this.fastify.register(websocket);
+      await this.fastify.register(gracefulShutdown);
+      this.registerWebhookValidation();
+      await this.setupRoutes();
+      this.fastify.gracefulShutdown(async (signal) => {
+        this.fastify.log.info({ signal }, "Received shutdown signal");
+        await this.waitForWebSocketsToClose();
+        this.tac.shutdown();
+      });
+      const voiceConfig = VoiceServerConfigSchema.parse(this.config.voice);
+      await this.fastify.listen({
+        host: voiceConfig.host,
+        port: voiceConfig.port
+      });
+      this.fastify.log.info(
+        {
+          host: voiceConfig.host,
+          port: voiceConfig.port,
+          sms_webhook: this.config.webhookPaths.sms,
+          twiml_webhook: this.config.webhookPaths.twiml,
+          ws_websocket: this.config.webhookPaths.ws,
+          conversation_relay_callback: this.config.webhookPaths.conversationRelayCallback,
+          ...this.config.webhookPaths.cintel && {
+            cintel_webhook: this.config.webhookPaths.cintel
+          },
+          webhook_validation: this.config.validateWebhooks ? "enabled" : "disabled"
+        },
+        "TAC Server started"
+      );
+      if (!this.config.validateWebhooks) {
+        this.fastify.log.warn(
+          "Webhook signature validation is DISABLED. Enable in production for security."
+        );
+      }
+    } catch (error) {
+      this.fastify.log.error({ err: error }, "Failed to start TAC Server");
+      throw error;
+    }
+  }
+  /**
+   * Wait for all WebSocket connections to close
+   */
+  async waitForWebSocketsToClose(timeoutMs = 3e4) {
+    const wsServer = this.fastify.websocketServer;
+    if (!wsServer || wsServer.clients.size === 0) {
+      return;
+    }
+    this.fastify.log.info(
+      { websocket_count: wsServer.clients.size },
+      "Waiting for WebSocket connections to close..."
+    );
+    const startTime = Date.now();
+    return new Promise((resolve) => {
+      const checkInterval = setInterval(() => {
+        const clientCount = wsServer.clients.size;
+        if (clientCount === 0) {
+          clearInterval(checkInterval);
+          this.fastify.log.info("All WebSocket connections closed");
+          resolve();
+          return;
+        }
+        if (Date.now() - startTime >= timeoutMs) {
+          clearInterval(checkInterval);
+          this.fastify.log.warn(
+            { remaining_websockets: clientCount },
+            "Timeout waiting for WebSockets to close, proceeding with shutdown"
+          );
+          resolve();
+          return;
+        }
+        this.fastify.log.info(
+          { remaining_websockets: clientCount },
+          "Waiting for WebSockets to close..."
+        );
+      }, 5e3);
+    });
+  }
+  /**
+   * Stop the server gracefully
+   */
+  async stop() {
+    try {
+      await this.fastify.close();
+      this.fastify.log.info("TAC Server stopped");
+    } catch (error) {
+      this.fastify.log.error({ err: error }, "Error stopping TAC Server");
+      throw error;
+    }
+  }
+};
+
+export { AuthorInfoSchema, BaseChannel, BuiltInTools, ChannelTypeSchema, CintelParticipantSchema, CommunicationContentSchema, CommunicationParticipantSchema, CommunicationSchema, ConversationAddressSchema, ConversationClient, ConversationIntelligenceConfigSchema, ConversationParticipantSchema, ConversationRelayAttributesSchema, ConversationRelayCallbackPayloadSchema, ConversationRelayConfigSchema, ConversationResponseSchema, ConversationSessionSchema, ConversationSummaryItemSchema, CreateConversationSummariesResponseSchema, CreateObservationResponseSchema, CustomParametersSchema, EMPTY_MEMORY_RESPONSE, EnvironmentSchema, EnvironmentVariables, ExecutionDetailsSchema, HandoffDataSchema, IntelligenceConfigurationSchema, InterruptMessageSchema, JSONSchemaSchema, KnowledgeBaseSchema, KnowledgeBaseStatusSchema, KnowledgeChunkResultSchema, KnowledgeClient, KnowledgeSearchResponseSchema, LanguageAttributesSchema, MemoryChannelTypeSchema, MemoryClient, MemoryCommunicationContentSchema, MemoryCommunicationSchema, MemoryDeliveryStatusSchema, MemoryParticipantSchema, MemoryParticipantTypeSchema, MemoryRetrievalRequestSchema, MemoryRetrievalResponseSchema, MessageDirectionSchema, ObservationInfoSchema, OpenAIToolSchema, OperatorProcessingResultSchema, OperatorResultEventSchema, OperatorResultProcessor, OperatorResultSchema, OperatorSchema, ParticipantAddressSchema, ParticipantAddressTypeSchema, ProfileLookupResponseSchema, ProfileResponseSchema, PromptMessageSchema, SMSChannel, SessionInfoSchema, SessionMessageSchema, SetupMessageSchema, SummaryInfoSchema, TAC, TACChannelTypeSchema, TACCommunicationAuthorSchema, TACCommunicationContentSchema, TACCommunicationSchema, TACConfig, TACConfigSchema, TACDeliveryStatusSchema, TACMemoryResponse, TACParticipantTypeSchema, TACServer, TACTool, TextTokenMessageSchema, ToolExecutionResultSchema, TranscriptionSchema, TranscriptionWordSchema, VoiceChannel, VoiceServerConfigSchema, WebSocketMessageSchema, computeServiceUrls, createHandoffTool, createHandoffTools, createKnowledgeSearchTool, createKnowledgeSearchToolAsync, createKnowledgeTools, createLogger, createMemoryRetrievalTool, createMemoryTools, createMessagingTools, createSendMessageTool, defineTool, handleFlexHandoffLogic, isConversationId, isParticipantId, isProfileId };
 //# sourceMappingURL=index.js.map
 //# sourceMappingURL=index.js.map
