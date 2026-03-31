@@ -25,8 +25,6 @@ The system handles incoming calls and SMS messages, routes them through an AI ag
 
 ## Architecture
 
-### High-Level Architecture
-
 ```mermaid
 graph TB
     Customer([👤 Customer<br/>Phone Call / SMS])
