@@ -6,10 +6,15 @@ Handles both HTTP (SMS) and WebSocket (Voice) protocols.
 """
 
 import json
+from typing import TYPE_CHECKING, Any
 
 from bedrock_agentcore.runtime import BedrockAgentCoreApp
 from tac import TAC
 from tac.core.logging import get_logger
+
+if TYPE_CHECKING:
+    from tac.channels.sms import SMSChannel
+    from tac.channels.voice import VoiceChannel
 
 logger = get_logger(__name__)
 
@@ -22,12 +27,14 @@ class TACAgentCoreWebSocketAdapter:
     Without an initial greeting, ConversationRelay won't activate speech detection.
     """
 
-    def __init__(self, ws, welcome_message: str = "Hello! How can I assist you today?"):
+    def __init__(
+        self, ws: Any, welcome_message: str = "Hello! How can I assist you today?"
+    ) -> None:
         self._ws = ws
         self._setup_received = False
         self._welcome_message = welcome_message
 
-    async def receive_json(self):
+    async def receive_json(self) -> Any:
         data = await self._ws.receive_json()
 
         if not self._setup_received and data.get("type") == "setup":
@@ -44,13 +51,13 @@ class TACAgentCoreWebSocketAdapter:
 
         return data
 
-    async def send_text(self, data: str):
+    async def send_text(self, data: str) -> Any:
         return await self._ws.send_text(data)
 
-    async def close(self):
+    async def close(self) -> Any:
         return await self._ws.close()
 
-    def __getattr__(self, name):
+    def __getattr__(self, name: str) -> Any:
         """Delegate all other attributes/methods to the underlying WebSocket.
 
         This allows the adapter to act as a transparent wrapper while only
@@ -70,10 +77,10 @@ class TACAgentCoreApp:
     def __init__(
         self,
         tac: TAC,
-        voice_channel,
-        sms_channel,
+        voice_channel: "VoiceChannel",
+        sms_channel: "SMSChannel",
         welcome_message: str = "Hello! How can I assist you today?",
-    ):
+    ) -> None:
         self.tac = tac
         self.voice_channel = voice_channel
         self.sms_channel = sms_channel
@@ -86,7 +93,7 @@ class TACAgentCoreApp:
         # The Lambda then signs the request with AWS credentials when invoking AgentCore,
         # so we don't need to validate Twilio webhooks here.
         @self.app.entrypoint
-        async def http_handler(payload):
+        async def http_handler(payload: dict[str, Any]) -> dict[str, str]:
             try:
                 webhook_data = json.loads(payload.get("webhook_data", "{}"))
                 idempotency_token = payload.get("idempotency_token")
@@ -107,7 +114,7 @@ class TACAgentCoreApp:
         # headers in WebSocket handlers. Until then, we rely on AWS credential validation
         # via presigned URLs.
         @self.app.websocket
-        async def websocket_handler(websocket, context):
+        async def websocket_handler(websocket: Any, context: Any) -> None:
             try:
                 wrapped_ws = TACAgentCoreWebSocketAdapter(websocket, self.welcome_message)
                 await self.voice_channel.handle_websocket(wrapped_ws)
@@ -119,6 +126,6 @@ class TACAgentCoreApp:
                 except Exception:
                     pass
 
-    def run(self):
+    def run(self) -> None:
         """Start the AgentCore app."""
         self.app.run()

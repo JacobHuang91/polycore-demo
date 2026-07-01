@@ -107,7 +107,7 @@ class AgentCoreLambdaProxy:
                 "body": json.dumps({"error": "Invalid webhook signature"}),
             }
 
-        request_path = event.get("rawPath", event.get("path", "/"))
+        request_path = event.get("rawPath", "/")
 
         if request_path.startswith("/twiml"):
             return self._handle_voice_twiml(event)
@@ -168,7 +168,7 @@ class AgentCoreLambdaProxy:
             }
 
     def _extract_call_sid(self, event: dict[str, Any]) -> str | None:
-        """Extract CallSid from Lambda event (POST body or query string).
+        """Extract CallSid from Lambda event POST body (form-encoded).
 
         Args:
             event: Lambda event containing HTTP request data
@@ -176,31 +176,38 @@ class AgentCoreLambdaProxy:
         Returns:
             CallSid string if found, None otherwise
         """
-        body = event.get("body", "")
+        # Normalize body (handle None from body: null in event)
+        body = event.get("body") or ""
         if body:
             if event.get("isBase64Encoded"):
-                body = base64.b64decode(body).decode("utf-8")
-            params = parse_qs(body)
-            call_sid = params.get("CallSid", [None])[0]
-            if call_sid:
-                return call_sid
+                try:
+                    body = base64.b64decode(body).decode("utf-8")
+                except (TypeError, binascii.Error, UnicodeDecodeError) as e:
+                    logger.warning(f"Failed to decode request body: {e}")
+                    return None
+            params: dict[str, list[str]] = parse_qs(body)
+            call_sid_list = params.get("CallSid", [])
+            if call_sid_list:
+                return call_sid_list[0]
 
-        query_params = event.get("queryStringParameters") or {}
-        return query_params.get("CallSid")
+        return None
 
-    def _normalize_headers(self, headers: dict[str, str]) -> dict[str, str]:
+    def _normalize_headers(
+        self, headers: dict[str, str] | dict[str, str | None] | None
+    ) -> dict[str, str]:
         """Normalize HTTP headers to lowercase keys for case-insensitive lookup.
 
-        Lambda API Gateway may deliver headers with different casing depending on
-        integration configuration. HTTP headers are case-insensitive per RFC 7230.
+        HTTP headers are case-insensitive per RFC 7230.
 
         Args:
-            headers: Raw headers dict from Lambda event
+            headers: Raw headers dict from Lambda event (may be None, values may be None)
 
         Returns:
-            Dict with lowercase keys for case-insensitive lookup
+            Dict with lowercase keys for case-insensitive lookup (None values converted to "")
         """
-        return {k.lower(): v for k, v in headers.items()}
+        if headers is None:
+            return {}
+        return {k.lower(): (v or "") for k, v in headers.items()}
 
     def _handle_conversation_webhook(self, event: dict[str, Any]) -> dict[str, Any]:
         """Handle conversation webhook - forward to AgentCore.
@@ -218,14 +225,15 @@ class AgentCoreLambdaProxy:
             Dict containing statusCode and success response
         """
         try:
-            body = event.get("body", "")
+            # Normalize body (handle None from body: null in event)
+            body = event.get("body") or ""
             headers = self._normalize_headers(event.get("headers", {}))
 
             # Handle base64 encoding (Lambda may encode binary content)
             if event.get("isBase64Encoded"):
                 try:
                     body = base64.b64decode(body).decode("utf-8")
-                except (binascii.Error, UnicodeDecodeError) as e:
+                except (TypeError, binascii.Error, UnicodeDecodeError) as e:
                     logger.warning(f"Invalid base64 or UTF-8 encoding in request body: {e}")
                     return {
                         "statusCode": 400,
@@ -236,7 +244,7 @@ class AgentCoreLambdaProxy:
             # Parse JSON with explicit error handling
             try:
                 webhook_data = json.loads(body)
-            except json.JSONDecodeError as e:
+            except (TypeError, json.JSONDecodeError) as e:
                 logger.warning(f"Invalid JSON in webhook body: {e}")
                 return {
                     "statusCode": 400,

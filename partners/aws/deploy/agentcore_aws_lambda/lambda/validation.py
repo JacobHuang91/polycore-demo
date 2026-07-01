@@ -5,6 +5,7 @@ Handles signature validation for both form-encoded and JSON webhooks.
 """
 
 import base64
+import binascii
 from urllib.parse import parse_qsl
 
 from tac.core.logging import get_logger
@@ -34,7 +35,10 @@ class TwilioSignatureValidator:
         Returns:
             True if signature is valid, False otherwise
         """
-        headers = event.get("headers", {})
+        # Normalize headers to lowercase for case-insensitive lookup
+        # Handle None headers dict and None header values
+        raw_headers = event.get("headers") or {}
+        headers = {k.lower(): (v or "") for k, v in raw_headers.items()}
         signature = headers.get("x-twilio-signature", "")
 
         if not signature:
@@ -43,7 +47,7 @@ class TwilioSignatureValidator:
 
         url = self._construct_request_url(event, headers)
         body = self._decode_request_body(event)
-        content_type = headers.get("content-type", "")
+        content_type = headers.get("content-type", "").lower()
 
         # Determine validation data based on content type
         if "application/x-www-form-urlencoded" in content_type:
@@ -62,12 +66,19 @@ class TwilioSignatureValidator:
 
     @staticmethod
     def _construct_request_url(event: dict, headers: dict) -> str:
-        """Construct full request URL from Lambda event."""
+        """Construct full request URL from Lambda Function URL event.
+
+        Lambda Function URLs use the format:
+        - rawPath: request path
+        - rawQueryString: query string (already URL-encoded)
+        - headers.host: domain
+        """
+        scheme = "https"
         domain = headers.get("host", "")
-        path = event.get("rawPath", event.get("path", "/"))
+        path = event.get("rawPath", "/")
         query_string = event.get("rawQueryString", "")
 
-        url = f"https://{domain}{path}"
+        url = f"{scheme}://{domain}{path}"
         if query_string:
             url = f"{url}?{query_string}"
 
@@ -75,11 +86,18 @@ class TwilioSignatureValidator:
 
     @staticmethod
     def _decode_request_body(event: dict) -> str:
-        """Decode request body, handling base64 encoding if present."""
+        """Decode request body, handling base64 encoding if present.
+
+        Returns empty string if decoding fails (invalid base64 or non-UTF8).
+        """
         body = event.get("body", "")
         is_base64 = event.get("isBase64Encoded", False)
 
         if is_base64 and body:
-            body = base64.b64decode(body).decode("utf-8")
+            try:
+                body = base64.b64decode(body).decode("utf-8")
+            except (binascii.Error, UnicodeDecodeError) as e:
+                logger.warning(f"Failed to decode request body: {e}")
+                return ""
 
         return body
