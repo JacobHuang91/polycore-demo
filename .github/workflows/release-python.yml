@@ -1,8 +1,8 @@
 name: Release twilio-agent-connect
 
-# Publishes twilio-agent-connect to PyPI when a GitHub release tagged twilio-agent-connect@X.Y.Z is
-# published. Releases of the other packages start this workflow too, and its
-# jobs skip.
+# Publishes twilio-agent-connect to PyPI when a GitHub release tagged
+# twilio-agent-connect-python@X.Y.Z is published. Releases of the other
+# packages start this workflow too, and its jobs skip.
 #
 # The publish job stays in this file: PyPI trusted publishing doesn't accept a
 # reusable workflow, and the trusted publisher on PyPI names this file.
@@ -20,7 +20,7 @@ permissions:
 jobs:
   test:
     name: Test - Python ${{ matrix.python-version }}
-    if: startsWith(github.event.release.tag_name, 'twilio-agent-connect@')
+    if: startsWith(github.event.release.tag_name, 'twilio-agent-connect-python@')
     runs-on: ${{ github.repository_owner == 'twilio' && 'ubuntu-x64' || 'ubuntu-latest' }}
     permissions:
       contents: read
@@ -78,7 +78,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Validate tag format and version match
-        run: "${GITHUB_WORKSPACE}/.github/scripts/check-release-tag.sh twilio-agent-connect python"
+        run: "${GITHUB_WORKSPACE}/.github/scripts/check-release-tag.sh twilio-agent-connect-python python"
       - name: Build package
         run: uv build
       - name: Publish to PyPI

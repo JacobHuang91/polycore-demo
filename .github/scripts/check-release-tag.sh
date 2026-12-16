@@ -1,11 +1,12 @@
 #!/usr/bin/env bash
-# Check that the release tag is <package>@X.Y.Z and that X.Y.Z is the
+# Check that the release tag is <tag-prefix>@X.Y.Z and that X.Y.Z is the
 # package's version. Run from the package's folder.
 #
-# usage: check-release-tag.sh <package> <python|node>
+# usage: check-release-tag.sh <tag-prefix> <python|node>
+# e.g. twilio-agent-connect-python python (the PyPI package is twilio-agent-connect)
 set -euo pipefail
 
-package="$1"
+package="$1" # the tag prefix
 kind="$2"
 tag="${GITHUB_REF#refs/tags/}"
 
@@ -20,7 +21,7 @@ fi
 version="${tag#"${package}@"}"
 
 case "$kind" in
-  python) declared=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])") ;;
+  python) declared=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])") ;;
   node) declared=$(node -p "require('./package.json').version") ;;
   *) echo "::error::unknown kind '$kind'"; exit 1 ;;
 esac
