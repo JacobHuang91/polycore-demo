@@ -152,8 +152,6 @@ jobs:
         with:
           name: npm-package
           path: pkg
-      # The first version needs a token (npm trusted publishing needs the package to exist).
-      # Once the trusted publisher is set on npmjs.com, delete the NPM_TOKEN secret: npm then uses OIDC.
+      # Trusted publishing (OIDC): no token. The first version (0.1.0) went out with a one-time
+      # token, because npm only lets you add a trusted publisher to a package that exists.
       - run: npm publish ./pkg/polycore-demo-*.tgz --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
