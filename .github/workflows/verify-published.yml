@@ -1,0 +1,65 @@
+name: Verify published
+
+# Installs a released version from the public PyPI and npm registries (not from build artifacts)
+# on every platform and runs smoke/. Run it by hand after a release.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to install
+        required: true
+        default: "0.1.0"
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: verify (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-latest }
+          - { name: linux-arm64, os: ubuntu-24.04-arm }
+          - { name: linux-x64-musl, os: ubuntu-latest, alpine: true }
+          - { name: linux-arm64-musl, os: ubuntu-24.04-arm, alpine: true }
+          - { name: macos-arm64, os: macos-latest }
+          - { name: macos-x64, os: macos-15-intel }
+          - { name: windows-x64, os: windows-latest }
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        if: ${{ !matrix.alpine }}
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        if: ${{ !matrix.alpine }}
+        with:
+          node-version: 22
+      - name: Python from PyPI
+        if: ${{ !matrix.alpine }}
+        shell: bash
+        run: |
+          python -m venv venv
+          PY=venv/bin/python; [ -x "$PY" ] || PY=venv/Scripts/python.exe
+          "$PY" -m pip install --only-binary :all: "polycore-demo==$VERSION"
+          cd "$RUNNER_TEMP" && "$OLDPWD/$PY" "$OLDPWD/smoke/smoke.py"
+      - name: Node from npm
+        if: ${{ !matrix.alpine }}
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/app" && cp smoke/smoke.mjs "$RUNNER_TEMP/app" && cd "$RUNNER_TEMP/app"
+          npm init -y >/dev/null && npm pkg set type=module
+          npm install "polycore-demo@$VERSION"
+          node smoke.mjs
+      - name: Python and Node from the registries (Alpine)
+        if: ${{ matrix.alpine }}
+        run: |
+          docker run --rm -v "$PWD/smoke:/smoke:ro" -e VERSION python:3.12-alpine sh -c \
+            'python -m venv /tmp/v && /tmp/v/bin/pip install -q --only-binary :all: "polycore-demo==$VERSION" && cd / && /tmp/v/bin/python /smoke/smoke.py'
+          docker run --rm -v "$PWD/smoke:/smoke:ro" -e VERSION node:22-alpine sh -c \
+            'mkdir /app && cd /app && npm init -y >/dev/null && npm pkg set type=module && npm install -s "polycore-demo@$VERSION" && cp /smoke/smoke.mjs . && node smoke.mjs'
