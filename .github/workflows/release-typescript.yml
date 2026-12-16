@@ -104,16 +104,15 @@ jobs:
         include:
           - { name: linux-x64, os: ubuntu-latest }
           - { name: linux-arm64, os: ubuntu-24.04-arm }
-          - { name: linux-x64-musl, os: ubuntu-latest, container: "node:22-alpine" }
-          - { name: linux-arm64-musl, os: ubuntu-24.04-arm, container: "node:22-alpine" }
+          - { name: linux-x64-musl, os: ubuntu-latest, docker: "node:22-alpine" }
+          - { name: linux-arm64-musl, os: ubuntu-24.04-arm, docker: "node:22-alpine" }
           - { name: macos-arm64, os: macos-latest }
           - { name: macos-x64, os: macos-15-intel }
           - { name: windows-x64, os: windows-latest }
-    container: ${{ matrix.container }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        if: ${{ !matrix.container }}
+        if: ${{ !matrix.docker }}
         with:
           node-version: 22
       - uses: actions/download-artifact@v4
@@ -121,12 +120,20 @@ jobs:
           name: npm-package
           path: pkg
       - name: Install the tarball in a clean project and run the smoke test
-        shell: sh
+        if: ${{ !matrix.docker }}
+        shell: bash
         run: |
           mkdir app && cd app
           npm init -y >/dev/null && npm pkg set type=module
           npm install ../pkg/polycore-demo-*.tgz
           cp ../smoke/smoke.mjs . && node smoke.mjs
+      # musl: GitHub can't run JavaScript actions in Alpine containers on arm64 runners, so the
+      # job runs on the host and only the install and smoke test run in Alpine.
+      - name: Install the tarball in a clean project and run the smoke test (Alpine)
+        if: ${{ matrix.docker }}
+        run: |
+          docker run --rm -v "$PWD:/w" ${{ matrix.docker }} sh -c \
+            'mkdir /app && cd /app && npm init -y >/dev/null && npm pkg set type=module && npm install /w/pkg/polycore-demo-*.tgz && cp /w/smoke/smoke.mjs . && node smoke.mjs'
 
   publish:
     needs: test
