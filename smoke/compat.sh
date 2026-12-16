@@ -39,7 +39,7 @@ case $scenario in
     docker run --rm --entrypoint sh -v "$here:/smoke:ro" -e NPM_VERSION denoland/deno:latest -c '
       set -e; mkdir -p /tmp/app && cd /tmp/app && cp /smoke/smoke.mjs .
       echo "{\"type\":\"module\",\"dependencies\":{\"polycore-demo\":\"$NPM_VERSION\"}}" > package.json
-      deno install && deno run -A smoke.mjs' ;;
+      deno install --minimum-dependency-age=0 && deno run -A smoke.mjs' ;;
 
   # Bundlers: the default config fails on the .node files (expected, checked below); the two
   # supported setups (keep the package external, or copy the .node files) must work.
@@ -52,9 +52,9 @@ case $scenario in
         echo "expected esbuild without config to fail"; exit 1; fi
       npx esbuild smoke.mjs --bundle --platform=node --format=esm --external:polycore-demo --outfile=out/ext.mjs
       node out/ext.mjs
-      npx esbuild smoke.mjs --bundle --platform=node --format=cjs --loader:.node=copy --outdir=out/copy
+      npx esbuild smoke.mjs --bundle --platform=node --format=cjs --loader:.node=copy --out-extension:.js=.cjs --outdir=out/copy
       n=$(ls out/copy/*.node | wc -l); echo "esbuild copied $n .node files"; [ "$n" = 7 ]
-      rm -rf node_modules/polycore-demo && node out/copy/smoke.js
+      rm -rf node_modules/polycore-demo && node out/copy/smoke.cjs
       ' ;;
   *) echo "unknown scenario $scenario"; exit 2 ;;
 esac

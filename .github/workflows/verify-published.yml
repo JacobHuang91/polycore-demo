@@ -13,6 +13,10 @@ on:
         description: polycore-demo version to install from npm
         required: true
         default: "0.1.1"
+      scenarios:
+        description: compat scenarios to run (JSON list)
+        required: true
+        default: '["py310-bullseye","py314","py-lambda","node20","node24","node-lambda","bun","deno","bundlers"]'
 
 permissions:
   contents: read
@@ -78,7 +82,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [x64, arm64]
-        scenario: [py310-bullseye, py314, py-lambda, node20, node24, node-lambda, bun, deno, bundlers]
+        scenario: ${{ fromJSON(inputs.scenarios) }}
     env:
       PY_VERSION: ${{ inputs.python-version }}
       NPM_VERSION: ${{ inputs.npm-version }}
