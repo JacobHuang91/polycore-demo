@@ -4,6 +4,11 @@ A small monorepo that copies the layout planned for TAC: one Rust core, compiled
 and a TypeScript SDK, each released on its own. It exists to try the whole build and publish
 workflow (PyPI, npm, several platforms) before TAC moves to it.
 
+| SDK | Package | Install |
+|---|---|---|
+| Python | [polycore-demo on PyPI](https://pypi.org/project/polycore-demo/) | `pip install polycore-demo` |
+| TypeScript | [polycore-demo on npm](https://www.npmjs.com/package/polycore-demo) | `npm install polycore-demo` |
+
 ```
 core/                      Rust workspace
   crates/polycore/           the logic (no I/O)
