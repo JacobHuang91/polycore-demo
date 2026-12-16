@@ -1,0 +1,155 @@
+name: CI
+
+# One workflow for the whole repo. `changes` works out which packages a
+# change touches and only those packages' jobs run; the rest are skipped.
+# Branch protection requires only `gate`, which fails if any job that ran
+# failed or was cancelled, and passes when a job was skipped.
+#
+# A change to python/ also runs each partner package against the SDK in this
+# commit (`SDK head`), so a breaking SDK change shows up before it is released.
+# The nightly run checks every package, including the partners against each
+# twilio-agent-connect release on PyPI they still declare support for.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  changes:
+    name: Changes
+    runs-on: ${{ github.repository_owner == 'twilio' && 'ubuntu-x64' || 'ubuntu-latest' }}
+    outputs:
+      python: ${{ steps.diff.outputs.python }}
+      typescript: ${{ steps.diff.outputs.typescript }}
+      aws: ${{ steps.diff.outputs.aws }}
+      microsoft: ${{ steps.diff.outputs.microsoft }}
+      google: ${{ steps.diff.outputs.google }}
+      runner: ${{ steps.env.outputs.runner }}
+      artifactory: ${{ steps.env.outputs.artifactory }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+        with:
+          fetch-depth: 0
+
+      - name: Work out which packages changed
+        id: diff
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event_name == 'push' && github.event.before || '' }}
+        run: .github/scripts/changed-packages.sh "$BASE" | tee -a "$GITHUB_OUTPUT"
+
+      # Twilio's own runners and Artifactory exist only in the twilio org, and
+      # a fork PR gets neither.
+      - name: Pick runner and registry
+        id: env
+        env:
+          IN_TWILIO: ${{ github.repository_owner == 'twilio' }}
+          FORK: ${{ github.event.pull_request.head.repo.fork || false }}
+        run: |
+          if [ "$IN_TWILIO" != true ]; then
+            echo "runner=ubuntu-latest" >> "$GITHUB_OUTPUT"
+            echo "artifactory=false" >> "$GITHUB_OUTPUT"
+          elif [ "$FORK" = true ]; then
+            echo "runner=ubuntu-latest-large" >> "$GITHUB_OUTPUT"
+            echo "artifactory=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "runner=ubuntu-x64" >> "$GITHUB_OUTPUT"
+            echo "artifactory=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  python:
+    name: Python SDK
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
+    uses: ./.github/workflows/_python-package.yml
+    with:
+      dir: python
+      import: tac
+      python-versions: '["3.10", "3.11", "3.12", "3.13", "3.14"]'
+      runner: ${{ needs.changes.outputs.runner }}
+      artifactory: ${{ needs.changes.outputs.artifactory == 'true' }}
+
+  typescript:
+    name: TypeScript SDK
+    needs: changes
+    if: needs.changes.outputs.typescript == 'true'
+    uses: ./.github/workflows/_typescript-package.yml
+    with:
+      dir: typescript
+      runner: ${{ needs.changes.outputs.runner }}
+      artifactory: ${{ needs.changes.outputs.artifactory == 'true' }}
+
+  aws:
+    name: AWS
+    needs: changes
+    if: needs.changes.outputs.aws == 'true' || needs.changes.outputs.python == 'true'
+    uses: ./.github/workflows/_python-package.yml
+    with:
+      dir: partners/aws
+      import: tac_aws
+      python-versions: '["3.10", "3.11", "3.12", "3.13", "3.14"]'
+      partner: true
+      changed: ${{ needs.changes.outputs.aws == 'true' }}
+      runner: ${{ needs.changes.outputs.runner }}
+      artifactory: ${{ needs.changes.outputs.artifactory == 'true' }}
+
+  microsoft:
+    name: Microsoft
+    needs: changes
+    if: needs.changes.outputs.microsoft == 'true' || needs.changes.outputs.python == 'true'
+    uses: ./.github/workflows/_python-package.yml
+    with:
+      dir: partners/microsoft
+      import: tac_microsoft
+      python-versions: '["3.10", "3.11", "3.12", "3.13", "3.14"]'
+      partner: true
+      changed: ${{ needs.changes.outputs.microsoft == 'true' }}
+      runner: ${{ needs.changes.outputs.runner }}
+      artifactory: ${{ needs.changes.outputs.artifactory == 'true' }}
+
+  google:
+    name: Google
+    needs: changes
+    if: needs.changes.outputs.google == 'true' || needs.changes.outputs.python == 'true'
+    uses: ./.github/workflows/_python-package.yml
+    with:
+      dir: partners/google
+      import: tac_google
+      python-versions: '["3.10", "3.11"]'
+      partner: true
+      changed: ${{ needs.changes.outputs.google == 'true' }}
+      runner: ${{ needs.changes.outputs.runner }}
+      artifactory: ${{ needs.changes.outputs.artifactory == 'true' }}
+
+  gate:
+    name: gate
+    needs: [changes, python, typescript, aws, microsoft, google]
+    if: always()
+    runs-on: ${{ github.repository_owner == 'twilio' && 'ubuntu-x64' || 'ubuntu-latest' }}
+    steps:
+      - name: Fail if any job that ran did not pass
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          echo "$NEEDS" | jq -r 'to_entries[] | "\(.key): \(.value.result)"'
+          bad=$(echo "$NEEDS" | jq -r '[to_entries[] | select(.value.result == "failure" or .value.result == "cancelled") | .key] | join(", ")')
+          if [ "$(echo "$NEEDS" | jq -r '.changes.result')" != success ]; then
+            echo "::error::The changes job did not succeed, so nothing was checked"
+            exit 1
+          fi
+          if [ -n "$bad" ]; then
+            echo "::error::Failed or cancelled: $bad"
+            exit 1
+          fi
+          echo "Every job that ran passed."

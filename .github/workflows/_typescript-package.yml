@@ -1,0 +1,122 @@
+name: TypeScript package
+
+# Checks the TypeScript SDK. Called from ci.yml.
+
+on:
+  workflow_call:
+    inputs:
+      dir:
+        type: string
+        required: true
+      runner:
+        type: string
+        required: true
+      artifactory:
+        type: boolean
+        default: false
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  lockfile-hygiene:
+    name: Lockfile Hygiene
+    runs-on: ${{ inputs.runner }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - name: Scan lockfiles + clean-room public install
+        uses: twilio/sdk-actions/npm-lockfile-hygiene@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
+        with:
+          install-command: cd ${{ inputs.dir }} && npm ci --ignore-scripts
+
+  lint:
+    name: Linting
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.dir }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - name: Artifactory OIDC Auth
+        if: inputs.artifactory
+        uses: twilio/sdk-actions/artifactory-oidc@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: "22.13"
+          cache: npm
+          cache-dependency-path: ${{ inputs.dir }}/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+
+  type-check:
+    name: Type Check
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.dir }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - name: Artifactory OIDC Auth
+        if: inputs.artifactory
+        uses: twilio/sdk-actions/artifactory-oidc@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: "22.13"
+          cache: npm
+          cache-dependency-path: ${{ inputs.dir }}/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+
+  test:
+    name: Test - Node ${{ matrix.node }}
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.dir }}
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["22.13", "24.x"]
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - name: Artifactory OIDC Auth
+        if: inputs.artifactory
+        uses: twilio/sdk-actions/artifactory-oidc@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+          cache-dependency-path: ${{ inputs.dir }}/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  build:
+    name: Build Package
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        working-directory: ${{ inputs.dir }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - name: Artifactory OIDC Auth
+        if: inputs.artifactory
+        uses: twilio/sdk-actions/artifactory-oidc@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: "22.13"
+          cache: npm
+          cache-dependency-path: ${{ inputs.dir }}/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Check build output
+        run: |
+          ls -lah dist/
+          node --input-type=module -e "import('./dist/index.js').then((tac) => { console.log('Exports:', Object.keys(tac).slice(0, 10).join(', '), '...'); });"
+      - name: Check the package contents
+        run: npm pack --dry-run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: typescript-dist
+          path: ${{ inputs.dir }}/dist/
