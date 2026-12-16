@@ -51,3 +51,24 @@ without publishing. The tag's version must match `python/pyproject.toml` or `typ
 
 npm trusted publishing needs the package to exist, so the first npm release uses a short-lived
 `NPM_TOKEN` secret; after it, set the trusted publisher on npmjs.com and delete the secret.
+
+## Verified from the public registries
+
+`verify-published.yml` (run by hand after a release) installs a released version from the public PyPI
+and npm registries, not from build artifacts, into a clean project on each platform, then runs
+`smoke/`: it checks the installed package is the one loaded, calls the core, checks a core error
+reaches the language as `ValueError` / `Error`, and prints which native file loaded.
+
+| Platform | PyPI `polycore-demo==0.1.0` | npm `polycore-demo@0.1.0` |
+|---|---|---|
+| Linux x64 (glibc) | ✅ | ✅ |
+| Linux arm64 (glibc) | ✅ | ✅ |
+| Linux x64 (musl, Alpine) | ✅ | ✅ |
+| Linux arm64 (musl, Alpine) | ✅ | ✅ |
+| macOS arm64 | ✅ | ✅ |
+| macOS x64 | ✅ | ✅ |
+| Windows x64 | ✅ | ✅ |
+
+Run: [verify-published, 2026-12-16](https://github.com/JacobHuang91/polycore-demo/actions/runs/49858130991)
+(Python 3.12, Node 22). The smoke test is a few calls, not the full test suites; those run on the
+source in CI.
