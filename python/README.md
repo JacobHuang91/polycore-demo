@@ -282,3 +282,5 @@ make test
 # Run all checks at once
 make check
 ```
+
+<!-- monorepo CI rehearsal: python-only -->
