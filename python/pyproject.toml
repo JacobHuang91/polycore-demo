@@ -12,7 +12,7 @@ classifiers = [
 ]
 
 [project.urls]
-Repository = "https://github.com/OWNER/polycore-demo"
+Repository = "https://github.com/JacobHuang91/polycore-demo"
 
 [dependency-groups]
 dev = ["pytest>=8"]

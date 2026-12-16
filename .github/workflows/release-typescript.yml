@@ -1,0 +1,152 @@
+name: Release TypeScript
+
+# Publishes typescript/ to npm as ONE package holding every platform's addon, when a GitHub
+# release tagged polycore-demo-typescript@X.Y.Z is published.
+# Run it by hand (workflow_dispatch) to build, pack and test without publishing.
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.event.release.tag_name, 'polycore-demo-typescript@')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tag matches package.json version
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(node -p "require('./typescript/package.json').version")
+          [ "$TAG" = "polycore-demo-typescript@$version" ] || { echo "tag $TAG != package.json $version"; exit 1; }
+
+  addon:
+    needs: check
+    name: addon (${{ matrix.target }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # --use-napi-cross links against glibc 2.17, so the addon loads on old distros too.
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-gnu, flags: --use-napi-cross }
+          - { os: ubuntu-latest, target: aarch64-unknown-linux-gnu, flags: --use-napi-cross }
+          # -x builds with cargo-zigbuild.
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl, flags: -x }
+          - { os: ubuntu-latest, target: aarch64-unknown-linux-musl, flags: -x }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+    defaults:
+      run:
+        shell: bash
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: rustup target add ${{ matrix.target }}
+      - name: Install zig and cargo-zigbuild
+        if: matrix.flags == '-x'
+        run: |
+          python3 -m pip install --user ziglang
+          cargo install --locked cargo-zigbuild
+      - run: npm ci
+      - run: npx napi build --platform --release --manifest-path ../core/crates/polycore-node/Cargo.toml --output-dir native --target ${{ matrix.target }} ${{ matrix.flags }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: addon-${{ matrix.target }}
+          path: typescript/native/*.node
+          if-no-files-found: error
+
+  pack:
+    needs: addon
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: typescript
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: addon-*
+          merge-multiple: true
+          path: typescript/native
+      - run: npm ci && npm run build
+      - name: Pack, and check all 7 addons are inside
+        run: |
+          npm pack
+          count=$(tar tzf polycore-demo-*.tgz | grep -c '\.node$')
+          tar tzf polycore-demo-*.tgz
+          [ "$count" = 7 ] || { echo "expected 7 addons, found $count"; exit 1; }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: npm-package
+          path: typescript/polycore-demo-*.tgz
+
+  # Installs the packed tarball (not the repo) on each platform and runs smoke/smoke.mjs.
+  test:
+    needs: pack
+    name: test (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64, os: ubuntu-latest }
+          - { name: linux-arm64, os: ubuntu-24.04-arm }
+          - { name: linux-x64-musl, os: ubuntu-latest, container: "node:22-alpine" }
+          - { name: linux-arm64-musl, os: ubuntu-24.04-arm, container: "node:22-alpine" }
+          - { name: macos-arm64, os: macos-latest }
+          - { name: macos-x64, os: macos-15-intel }
+          - { name: windows-x64, os: windows-latest }
+    container: ${{ matrix.container }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        if: ${{ !matrix.container }}
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+          path: pkg
+      - name: Install the tarball in a clean project and run the smoke test
+        shell: sh
+        run: |
+          mkdir app && cd app
+          npm init -y >/dev/null && npm pkg set type=module
+          npm install ../pkg/polycore-demo-*.tgz
+          cp ../smoke/smoke.mjs . && node smoke.mjs
+
+  publish:
+    needs: test
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          # npm trusted publishing (OIDC) needs npm 11.5.1+, which Node 24 ships.
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: npm-package
+          path: pkg
+      # The first version needs a token (npm trusted publishing needs the package to exist).
+      # Once the trusted publisher is set on npmjs.com, delete the NPM_TOKEN secret: npm then uses OIDC.
+      - run: npm publish pkg/polycore-demo-*.tgz --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

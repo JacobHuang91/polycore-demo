@@ -31,7 +31,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/OWNER/polycore-demo.git",
+    "url": "git+https://github.com/JacobHuang91/polycore-demo.git",
     "directory": "typescript"
   },
   "engines": {

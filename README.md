@@ -30,3 +30,19 @@ make smoke    # install the built packages in clean environments and run smoke/
 ```
 
 Needs rustup, uv and Node 20+.
+
+## Releasing
+
+Each SDK is released on its own by publishing a GitHub release with its tag:
+
+| Tag | Workflow | Publishes |
+|---|---|---|
+| `polycore-demo-python@X.Y.Z` | `release-python.yml` | wheels for 7 platforms + sdist to PyPI |
+| `polycore-demo-typescript@X.Y.Z` | `release-typescript.yml` | one npm package with all 7 addons |
+
+Both build every platform, install the built package on each platform and run `smoke/`, then publish
+with trusted publishing (OIDC). Run either workflow by hand (Actions → Run workflow) to build and test
+without publishing. The tag's version must match `python/pyproject.toml` or `typescript/package.json`.
+
+npm trusted publishing needs the package to exist, so the first npm release uses a short-lived
+`NPM_TOKEN` secret; after it, set the trusted publisher on npmjs.com and delete the secret.
