@@ -25,10 +25,28 @@ jobs:
     runs-on: ${{ inputs.runner }}
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
-      - name: Scan lockfiles + clean-room public install
+      # The shared action's clean-room step caches npm from the repo root,
+      # where there is no package-lock.json, so it runs only the scan (which
+      # covers the whole repo) and the clean-room install is done here.
+      # Drop this once sdk-actions takes a lockfile path.
+      - name: Scan lockfiles
         uses: twilio/sdk-actions/npm-lockfile-hygiene@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
         with:
-          install-command: cd ${{ inputs.dir }} && npm ci --ignore-scripts
+          clean-room: "false"
+      - name: Set up Node (public registry)
+        uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: "24"
+          registry-url: https://registry.npmjs.org
+          cache: npm
+          cache-dependency-path: ${{ inputs.dir }}/package-lock.json
+      - name: Clean-room public install
+        working-directory: ${{ inputs.dir }}
+        env:
+          NPM_CONFIG_REGISTRY: https://registry.npmjs.org
+        run: |
+          npm ci --ignore-scripts
+          echo "::notice::clean-room public install succeeded"
 
   lint:
     name: Linting
