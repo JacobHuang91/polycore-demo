@@ -1,0 +1,39 @@
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+*.egg-info/
+*.egg
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+
+# Environment variables
+.env
+.env.*
+*.env
+.*env
+!.env.example
+!.env.template
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Azure Developer CLI
+.azure/
+
+# mkdocs documentation
+/site
+docs/_build/
+
+# OS
+.DS_Store
+Thumbs.db
