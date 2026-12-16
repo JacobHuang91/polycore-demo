@@ -11,7 +11,8 @@ name: Release twilio-agent-connect (npm)
 # workflow that was triggered, and the trusted publisher on npm names this file.
 #
 # Outside the twilio org (a rehearsal in a personal fork), everything runs
-# except the upload, which is replaced by npm publish --dry-run.
+# except the upload, which is replaced by npm pack --dry-run (npm publish
+# --dry-run asks the registry and fails for a version already published).
 
 on:
   release:
@@ -87,4 +88,4 @@ jobs:
           provenance: "true"
       - name: Dry run (outside the twilio org)
         if: github.repository_owner != 'twilio'
-        run: npm publish --dry-run --ignore-scripts --access public
+        run: npm pack --dry-run --ignore-scripts
