@@ -68,3 +68,47 @@ jobs:
             'python -m venv /tmp/v && /tmp/v/bin/pip install -q --only-binary :all: "polycore-demo==$PY_VERSION" && cd / && /tmp/v/bin/python /smoke/smoke.py'
           docker run --rm -v "$PWD/smoke:/smoke:ro" -e NPM_VERSION node:22-alpine sh -c \
             'mkdir /app && cd /app && npm init -y >/dev/null && npm pkg set type=module && npm install -s "polycore-demo@$NPM_VERSION" && cp /smoke/smoke.mjs . && node smoke.mjs'
+
+  # Other Python and Node versions, other runtimes (Bun, Deno), AWS Lambda images and bundlers,
+  # each in its own container on both Linux architectures. See smoke/compat.sh.
+  compat:
+    name: compat (${{ matrix.scenario }}, ${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+        scenario: [py310-bullseye, py314, py-lambda, node20, node24, node-lambda, bun, deno, bundlers]
+    env:
+      PY_VERSION: ${{ inputs.python-version }}
+      NPM_VERSION: ${{ inputs.npm-version }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: smoke/compat.sh ${{ matrix.scenario }}
+
+  # Checks the published files are signed and carry provenance that points at this repo.
+  signatures:
+    runs-on: ubuntu-latest
+    env:
+      PY_VERSION: ${{ inputs.python-version }}
+      NPM_VERSION: ${{ inputs.npm-version }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm registry signatures and provenance
+        run: |
+          mkdir app && cd app && npm init -y >/dev/null
+          npm install --no-audit --no-fund "polycore-demo@$NPM_VERSION"
+          npm audit signatures
+          npm view "polycore-demo@$NPM_VERSION" dist.attestations --json
+      - name: PyPI attestations (PEP 740) for every file
+        run: |
+          pip install -q pypi-attestations
+          files=$(curl -s "https://pypi.org/pypi/polycore-demo/$PY_VERSION/json" | python -c "import json,sys; print(' '.join(u['filename'] for u in json.load(sys.stdin)['urls']))")
+          for f in $files; do
+            pypi-attestations verify pypi --repository https://github.com/JacobHuang91/polycore-demo "pypi:$f"
+          done

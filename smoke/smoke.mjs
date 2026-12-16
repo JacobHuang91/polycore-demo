@@ -2,8 +2,10 @@
 import { createRequire } from "node:module";
 import { coreVersion, greet, maskPhone } from "polycore-demo";
 
-const require = createRequire(import.meta.url);
-const pkgDir = require.resolve("polycore-demo").replace(/dist[\\/]index\.js$/, "");
+let pkgDir = "(bundled)";
+try {
+  pkgDir = createRequire(import.meta.url).resolve("polycore-demo").replace(/dist[\\/]index\.js$/, "");
+} catch {} // bundled with the package inlined: nothing to resolve
 const assert = (ok, msg) => { if (!ok) { console.error("FAIL", msg); process.exit(1); } };
 
 assert(maskPhone("+15551112222") === "+1***2222", "maskPhone");
