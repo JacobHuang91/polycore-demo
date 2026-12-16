@@ -5,10 +5,14 @@ name: Verify published
 on:
   workflow_dispatch:
     inputs:
-      version:
-        description: Version to install
+      python-version:
+        description: polycore-demo version to install from PyPI
         required: true
         default: "0.1.0"
+      npm-version:
+        description: polycore-demo version to install from npm
+        required: true
+        default: "0.1.1"
 
 permissions:
   contents: read
@@ -29,7 +33,8 @@ jobs:
           - { name: macos-x64, os: macos-15-intel }
           - { name: windows-x64, os: windows-latest }
     env:
-      VERSION: ${{ inputs.version }}
+      PY_VERSION: ${{ inputs.python-version }}
+      NPM_VERSION: ${{ inputs.npm-version }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -46,7 +51,7 @@ jobs:
         run: |
           python -m venv venv
           PY=venv/bin/python; [ -x "$PY" ] || PY=venv/Scripts/python.exe
-          "$PY" -m pip install --only-binary :all: "polycore-demo==$VERSION"
+          "$PY" -m pip install --only-binary :all: "polycore-demo==$PY_VERSION"
           cd "$RUNNER_TEMP" && "$OLDPWD/$PY" "$OLDPWD/smoke/smoke.py"
       - name: Node from npm
         if: ${{ !matrix.alpine }}
@@ -54,12 +59,12 @@ jobs:
         run: |
           mkdir "$RUNNER_TEMP/app" && cp smoke/smoke.mjs "$RUNNER_TEMP/app" && cd "$RUNNER_TEMP/app"
           npm init -y >/dev/null && npm pkg set type=module
-          npm install "polycore-demo@$VERSION"
+          npm install "polycore-demo@$NPM_VERSION"
           node smoke.mjs
       - name: Python and Node from the registries (Alpine)
         if: ${{ matrix.alpine }}
         run: |
-          docker run --rm -v "$PWD/smoke:/smoke:ro" -e VERSION python:3.12-alpine sh -c \
-            'python -m venv /tmp/v && /tmp/v/bin/pip install -q --only-binary :all: "polycore-demo==$VERSION" && cd / && /tmp/v/bin/python /smoke/smoke.py'
-          docker run --rm -v "$PWD/smoke:/smoke:ro" -e VERSION node:22-alpine sh -c \
-            'mkdir /app && cd /app && npm init -y >/dev/null && npm pkg set type=module && npm install -s "polycore-demo@$VERSION" && cp /smoke/smoke.mjs . && node smoke.mjs'
+          docker run --rm -v "$PWD/smoke:/smoke:ro" -e PY_VERSION python:3.12-alpine sh -c \
+            'python -m venv /tmp/v && /tmp/v/bin/pip install -q --only-binary :all: "polycore-demo==$PY_VERSION" && cd / && /tmp/v/bin/python /smoke/smoke.py'
+          docker run --rm -v "$PWD/smoke:/smoke:ro" -e NPM_VERSION node:22-alpine sh -c \
+            'mkdir /app && cd /app && npm init -y >/dev/null && npm pkg set type=module && npm install -s "polycore-demo@$NPM_VERSION" && cp /smoke/smoke.mjs . && node smoke.mjs'
