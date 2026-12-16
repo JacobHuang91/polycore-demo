@@ -1,0 +1,58 @@
+{
+  "name": "polycore-demo",
+  "version": "0.1.0",
+  "description": "Demo TypeScript SDK built on a shared Rust core (monorepo publishing test)",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "imports": {
+    "#native": {
+      "types": "./native/index.d.ts",
+      "default": "./native/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "native/index.cjs",
+    "native/index.d.ts",
+    "native/*.node"
+  ],
+  "scripts": {
+    "build:native": "napi build --platform --release --manifest-path ../core/crates/polycore-node/Cargo.toml --output-dir native --js index.cjs --dts index.d.ts",
+    "build": "tsc -p tsconfig.json",
+    "test": "vitest --run"
+  },
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OWNER/polycore-demo.git",
+    "directory": "typescript"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "napi": {
+    "binaryName": "polycore",
+    "targets": [
+      "x86_64-unknown-linux-gnu",
+      "aarch64-unknown-linux-gnu",
+      "x86_64-unknown-linux-musl",
+      "aarch64-unknown-linux-musl",
+      "aarch64-apple-darwin",
+      "x86_64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ]
+  },
+  "devDependencies": {
+    "@napi-rs/cli": "^3.12.0",
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.12"
+  }
+}

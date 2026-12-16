@@ -1,0 +1,8 @@
+target/
+.venv/
+dist/
+node_modules/
+__pycache__/
+*.so
+*.node
+dist-npm/

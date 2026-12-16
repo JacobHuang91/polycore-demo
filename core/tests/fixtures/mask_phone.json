@@ -1,0 +1,7 @@
+[
+  { "input": "+15551112222", "expected": "+1***2222" },
+  { "input": "+447700900123", "expected": "+4***0123" },
+  { "input": "123456", "expected": "***" },
+  { "input": "", "expected": "" },
+  { "input": null, "expected": "" }
+]

@@ -1,0 +1,16 @@
+[package]
+name = "polycore-node"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+napi = "3"
+napi-derive = "3"
+polycore = { path = "../polycore" }
+
+[build-dependencies]
+napi-build = "2"
