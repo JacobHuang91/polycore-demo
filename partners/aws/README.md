@@ -197,3 +197,5 @@ Contributions are welcome! Please feel free to submit a Pull Request.
 
 MIT License - see [LICENSE](https://github.com/twilio/twilio-agent-connect-aws/blob/main/LICENSE) file for details.
 
+
+<!-- monorepo CI rehearsal: aws-only -->
