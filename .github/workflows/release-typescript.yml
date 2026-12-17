@@ -110,7 +110,7 @@ jobs:
           version="${TAG#twilio-agent-connect-typescript@}"
           mkdir check && cd check && npm init -y >/dev/null
           for i in $(seq 1 20); do
-            if npm install --no-audit --no-fund "polycore-demo@${version}"; then break; fi
+            if npm install --prefer-online --no-audit --no-fund "polycore-demo@${version}"; then break; fi
             echo "not on npm yet, retry $i"; sleep 15
           done
           npm view polycore-demo dist-tags
