@@ -1,3 +1,6 @@
+// The core is CommonJS (napi-rs loader), so it is imported whole.
+import tacCore from 'polycore-demo-core';
+
 function scrubPhoneMatch(match: string): string {
   const digits = match.replace(/[\s\-()]/g, '');
   if (digits.length < 8) return '***';
@@ -89,15 +92,11 @@ export function maskAddress(address: string): string {
  *
  * Handles either quote style. TAC's own TwiML comes from the Twilio SDK, which
  * always double-quotes, but this takes a plain string and shouldn't depend on
- * that to stay safe.
+ * that to stay safe. The masking itself runs in the Rust core.
  */
 export function redactTwimlParameters(twiml: string | undefined | null): string {
   if (!twiml) return '';
-  // Fresh RegExp each call — avoids lastIndex state bugs from the g flag.
-  const parameterValueRe = /(<Parameter\b[^>]*?\bvalue=)(["'])(.*?)\2/gi;
-  return twiml.replace(parameterValueRe, (_match, prefix: string, quote: string) => {
-    return `${prefix}${quote}***${quote}`;
-  });
+  return tacCore.redactTwimlParameters(twiml);
 }
 
 const CONTENT_CONTEXT_KEYS = new Set(['message', 'payload', 'metadata']);

@@ -1,13 +1,6 @@
 """PII redaction utilities for log output."""
 
-import re
-
-_MASK = "***"
-
-_TWIML_PARAMETER_VALUE = re.compile(
-    r"(<Parameter\b[^>]*?\bvalue=)([\"'])(.*?)\2",
-    re.IGNORECASE,
-)
+from tac_core import MASK as _MASK, redact_twiml_parameters as _core_redact_twiml_parameters
 
 
 def mask_phone(value: str | None) -> str:
@@ -65,4 +58,4 @@ def redact_twiml_parameters(twiml: str | None) -> str:
     """
     if not twiml:
         return ""
-    return _TWIML_PARAMETER_VALUE.sub(rf"\1\g<2>{_MASK}\g<2>", twiml)
+    return _core_redact_twiml_parameters(twiml)

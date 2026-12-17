@@ -1,0 +1,3 @@
+# Built by napi; index.js and index.d.ts are committed
+*.node
+node_modules/

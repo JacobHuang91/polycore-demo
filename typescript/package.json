@@ -83,6 +83,7 @@
     "fastify": "^5.12.5",
     "fastify-graceful-shutdown": "^5.0.0",
     "pino": "^9.0.0",
+    "polycore-demo-core": "file:../core/node",
     "twilio": "^5.10.7",
     "ws": "^8.23.0",
     "zod": "^4.6.6"

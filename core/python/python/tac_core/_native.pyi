@@ -1,0 +1,3 @@
+MASK: str
+
+def redact_twiml_parameters(twiml: str) -> str: ...
