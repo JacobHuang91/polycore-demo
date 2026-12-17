@@ -24,6 +24,7 @@ jobs:
     name: Changes
     runs-on: ${{ github.repository_owner == 'twilio' && 'ubuntu-x64' || 'ubuntu-latest' }}
     outputs:
+      core: ${{ steps.diff.outputs.core }}
       python: ${{ steps.diff.outputs.python }}
       typescript: ${{ steps.diff.outputs.typescript }}
       aws: ${{ steps.diff.outputs.aws }}
@@ -61,6 +62,16 @@ jobs:
             echo "artifactory=true" >> "$GITHUB_OUTPUT"
           fi
 
+  core:
+    name: Rust core
+    needs: changes
+    if: needs.changes.outputs.core == 'true'
+    uses: ./.github/workflows/_core.yml
+    with:
+      runner: ${{ needs.changes.outputs.runner }}
+
+  # Both SDKs build the core from core/ in this commit (Python through a uv
+  # path source, TypeScript through a file: dependency), so their jobs need Rust.
   python:
     name: Python SDK
     needs: changes
@@ -69,6 +80,7 @@ jobs:
     with:
       dir: python
       import: tac
+      core-dir: core/python
       python-versions: '["3.10", "3.11", "3.12", "3.13", "3.14"]'
       runner: ${{ needs.changes.outputs.runner }}
       artifactory: ${{ needs.changes.outputs.artifactory == 'true' }}
@@ -80,6 +92,7 @@ jobs:
     uses: ./.github/workflows/_typescript-package.yml
     with:
       dir: typescript
+      core-dir: core/node
       runner: ${{ needs.changes.outputs.runner }}
       artifactory: ${{ needs.changes.outputs.artifactory == 'true' }}
 
@@ -124,7 +137,7 @@ jobs:
 
   gate:
     name: gate
-    needs: [changes, python, typescript, aws, microsoft, google]
+    needs: [changes, core, python, typescript, aws, microsoft, google]
     if: always()
     runs-on: ${{ github.repository_owner == 'twilio' && 'ubuntu-x64' || 'ubuntu-latest' }}
     steps:

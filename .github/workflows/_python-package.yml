@@ -32,6 +32,13 @@ on:
         description: Install through Twilio Artifactory.
         type: boolean
         default: false
+      core-dir:
+        description: >-
+          The core's Python binding (e.g. core/python), when the package builds
+          the Rust core from this commit. Sets up Rust and installs the built
+          wheel against a core wheel built here.
+        type: string
+        default: ""
 
 permissions:
   id-token: write
@@ -47,6 +54,9 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
 
+      - name: Set up Rust
+        if: inputs.core-dir != ''
+        uses: ./.github/actions/setup-rust
       - name: Scan uv.lock + clean-room public install
         uses: twilio/sdk-actions/uv-lockfile-hygiene@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
         with:
@@ -65,6 +75,9 @@ jobs:
         uses: twilio/sdk-actions/artifactory-oidc@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
         with:
           ecosystem: python
+      - name: Set up Rust
+        if: inputs.core-dir != ''
+        uses: ./.github/actions/setup-rust
       - uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5
         with:
           version: ${{ env.UV_VERSION }}
@@ -87,6 +100,9 @@ jobs:
         uses: twilio/sdk-actions/artifactory-oidc@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
         with:
           ecosystem: python
+      - name: Set up Rust
+        if: inputs.core-dir != ''
+        uses: ./.github/actions/setup-rust
       - uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5
         with:
           version: ${{ env.UV_VERSION }}
@@ -113,6 +129,9 @@ jobs:
         uses: twilio/sdk-actions/artifactory-oidc@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
         with:
           ecosystem: python
+      - name: Set up Rust
+        if: inputs.core-dir != ''
+        uses: ./.github/actions/setup-rust
       - uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5
         with:
           version: ${{ env.UV_VERSION }}
@@ -135,6 +154,9 @@ jobs:
         uses: twilio/sdk-actions/artifactory-oidc@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
         with:
           ecosystem: python
+      - name: Set up Rust
+        if: inputs.core-dir != ''
+        uses: ./.github/actions/setup-rust
       - uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5
         with:
           version: ${{ env.UV_VERSION }}
@@ -152,13 +174,25 @@ jobs:
             pip install twine
           fi
           twine check dist/*
+      # Until the core is on PyPI at the version the package requires, the
+      # wheel's core dependency comes from a wheel built here.
+      - name: Build the core wheel
+        if: inputs.core-dir != ''
+        env:
+          CORE_DIR: ${{ github.workspace }}/${{ inputs.core-dir }}
+        run: uv build --wheel --out-dir core-dist "$CORE_DIR"
       - name: Test package installation
         env:
           IMPORT: ${{ inputs.import }}
+          HAS_CORE: ${{ inputs.core-dir != '' }}
         run: |
           python -m venv test-env
           . test-env/bin/activate
-          pip install dist/*.whl
+          if [ "$HAS_CORE" = true ]; then
+            pip install --find-links core-dist dist/*.whl
+          else
+            pip install dist/*.whl
+          fi
           python -c "import importlib, sys; importlib.import_module(sys.argv[1]); print('Imported', sys.argv[1])" "$IMPORT"
 
   discover-tac-versions:

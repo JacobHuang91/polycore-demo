@@ -1,0 +1,27 @@
+name: Set up Rust
+description: Installs the stable Rust toolchain (rustup itself too, when the runner lacks it).
+
+inputs:
+  components:
+    description: Extra rustup components, comma-separated (e.g. rustfmt,clippy).
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        COMPONENTS: ${{ inputs.components }}
+      run: |
+        if ! command -v rustup >/dev/null; then
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal
+          echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.cargo/bin:$PATH"
+        fi
+        if [ -n "$COMPONENTS" ]; then
+          rustup toolchain install stable --profile minimal --component "$COMPONENTS"
+        else
+          rustup toolchain install stable --profile minimal
+        fi
+        rustup default stable
+        cargo --version

@@ -25,7 +25,10 @@ static TWIML_PARAMETER_VALUE: LazyLock<Regex> = LazyLock::new(|| {
 pub fn redact_twiml_parameters(twiml: &str) -> String {
     TWIML_PARAMETER_VALUE
         .replace_all(twiml, |caps: &Captures| {
-            let quote = caps.get(2).or_else(|| caps.get(3)).map_or("", |m| m.as_str());
+            let quote = caps
+                .get(2)
+                .or_else(|| caps.get(3))
+                .map_or("", |m| m.as_str());
             format!("{}{quote}{MASK}{quote}", &caps[1])
         })
         .into_owned()
@@ -53,7 +56,12 @@ mod tests {
         let fixtures: Fixtures = serde_json::from_str(raw).expect("fixtures parse");
         assert!(!fixtures.redact_twiml_parameters.is_empty());
         for case in fixtures.redact_twiml_parameters {
-            assert_eq!(redact_twiml_parameters(&case.input), case.expected, "case: {}", case.name);
+            assert_eq!(
+                redact_twiml_parameters(&case.input),
+                case.expected,
+                "case: {}",
+                case.name
+            );
         }
     }
 
