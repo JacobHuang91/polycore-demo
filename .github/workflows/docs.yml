@@ -13,8 +13,10 @@ name: Docs
 #
 # The Python packages use mkdocs + mike (--deploy-prefix puts each package's
 # versions under its folder); TypeScript uses typedoc with its versions
-# plugin. Every publish pushes to the gh-pages branch, so they share one
-# concurrency group.
+# plugin. Every publish pushes to the same gh-pages branch, through
+# .github/scripts/push-gh-pages.sh, which retries when another publish pushed
+# first. (A shared concurrency group can't do this: it keeps one waiting job
+# and cancels the rest, so releasing several packages at once lost docs.)
 #
 # The partner docs link to the Python SDK's objects.inv on this site, so the
 # Python docs must be published before the partners' first build here.
@@ -96,14 +98,10 @@ jobs:
           } | tee -a "$GITHUB_OUTPUT"
 
   mkdocs:
-    name: Docs - ${{ matrix.package }}
+    name: Docs - ${{ matrix.package || 'mkdocs' }}
     needs: plan
     if: needs.plan.outputs.packages != '[]' && needs.plan.outputs.packages != '["typescript"]'
     runs-on: ${{ github.repository_owner == 'twilio' && 'ubuntu-x64' || 'ubuntu-latest' }}
-    # Publishes push to gh-pages one at a time; pull request builds don't wait.
-    concurrency:
-      group: ${{ needs.plan.outputs.publish == 'true' && 'docs-deploy' || format('docs-{0}-{1}', github.run_id, matrix.package) }}
-      cancel-in-progress: false
     permissions:
       contents: write # mike pushes the built site to the gh-pages branch
       id-token: write
@@ -164,11 +162,14 @@ jobs:
           if [ -z "$VERSION" ]; then
             VERSION=$(python -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['version'])")
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          uv run --group docs mike deploy --deploy-prefix "$PACKAGE" --push \
-            --update-aliases --alias-type=copy "$VERSION" latest
-          uv run --group docs mike set-default --deploy-prefix "$PACKAGE" --push latest
+          publish() {
+            uv run --group docs mike deploy --deploy-prefix "$PACKAGE" \
+              --update-aliases --alias-type=copy "$VERSION" latest
+            uv run --group docs mike set-default --deploy-prefix "$PACKAGE" latest
+          }
+          export -f publish
+          export PACKAGE VERSION
+          "$GITHUB_WORKSPACE/.github/scripts/push-gh-pages.sh" run bash -c publish
           echo "Published $PACKAGE $VERSION under /$PACKAGE/" >> "$GITHUB_STEP_SUMMARY"
 
   typedoc:
@@ -176,11 +177,8 @@ jobs:
     needs: plan
     if: contains(fromJSON(needs.plan.outputs.packages), 'typescript')
     runs-on: ${{ github.repository_owner == 'twilio' && 'ubuntu-x64' || 'ubuntu-latest' }}
-    concurrency:
-      group: ${{ needs.plan.outputs.publish == 'true' && 'docs-deploy' || format('docs-{0}-typescript', github.run_id) }}
-      cancel-in-progress: false
     permissions:
-      contents: write # peaceiris/actions-gh-pages pushes to the gh-pages branch
+      contents: write # pushes to the gh-pages branch
       id-token: write
     defaults:
       run:
@@ -199,50 +197,26 @@ jobs:
       # the version folders already published under typescript/.
       - name: Build
         run: npm run docs
+      # Copies over what is already under typescript/ on gh-pages, so the
+      # older version folders stay (as keep_files did in the old workflow).
       - name: Publish
         if: needs.plan.outputs.publish == 'true'
-        uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: ./typescript/docs
-          destination_dir: typescript
-          keep_files: true
-          user_name: github-actions[bot]
-          user_email: github-actions[bot]@users.noreply.github.com
-          commit_message: "docs: publish typescript ${{ github.event.release.tag_name || 'from workflow_dispatch' }}"
+        env:
+          TAG: ${{ github.event.release.tag_name || 'workflow_dispatch' }}
+        run: |
+          ../.github/scripts/push-gh-pages.sh copy docs typescript "docs: publish typescript ($TAG)"
 
-  # The site's root page lists the five packages. It is written after each
-  # publish, in the same concurrency group, so it is never missing.
+  # The site's root page lists the five packages. It is written after every
+  # publish, so it is never missing.
   root:
     name: Docs - root page
     needs: [plan, mkdocs, typedoc]
     if: always() && needs.plan.outputs.publish == 'true' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ${{ github.repository_owner == 'twilio' && 'ubuntu-x64' || 'ubuntu-latest' }}
-    concurrency:
-      group: docs-deploy
-      cancel-in-progress: false
     permissions:
       contents: write
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
-        with:
-          sparse-checkout: .github/pages
-          path: src
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
-        with:
-          ref: gh-pages
-          path: site
       - name: Write the root page
-        working-directory: site
         run: |
-          cp ../src/.github/pages/index.html index.html
-          touch .nojekyll
-          git add index.html .nojekyll
-          if git diff --cached --quiet; then
-            echo "Root page is up to date."
-            exit 0
-          fi
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git commit -m "docs: update the root page"
-          git push origin gh-pages
+          .github/scripts/push-gh-pages.sh copy .github/pages . "docs: update the root page"
