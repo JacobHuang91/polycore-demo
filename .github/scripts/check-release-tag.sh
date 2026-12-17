@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Check that the release tag is <tag-prefix>@X.Y.Z and that X.Y.Z is the
+# Check that the release tag is <tag-prefix>@X.Y.Z (a prerelease suffix such as
+# -rc.1 for npm or rc1 for PEP 440 is allowed) and that X.Y.Z is the
 # package's version. Run from the package's folder.
 #
 # usage: check-release-tag.sh <tag-prefix> <python|node>
@@ -14,7 +15,7 @@ if [ "$tag" = "$GITHUB_REF" ]; then
   echo "::error::Not a tag or release run (GITHUB_REF=$GITHUB_REF)"
   exit 1
 fi
-if [[ ! "$tag" =~ ^${package}@[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+if [[ ! "$tag" =~ ^${package}@[0-9]+\.[0-9]+\.[0-9]+([-.]?[0-9A-Za-z.]+)?$ ]]; then
   echo "::error::Release tag must be ${package}@1.2.3 (got '$tag')"
   exit 1
 fi

@@ -56,7 +56,7 @@ describe('User-Agent Header', () => {
     expect(capturedHeaders['User-Agent']).toBeDefined();
 
     const userAgent = capturedHeaders['User-Agent'] as string;
-    expect(userAgent).toMatch(/^twilio-agent-connect-typescript\/\d+\.\d+\.\d+$/);
+    expect(userAgent).toMatch(/^twilio-agent-connect-typescript\/\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/);
   });
 
   it('should include User-Agent header in MemoryClient requests', async () => {
@@ -75,7 +75,7 @@ describe('User-Agent Header', () => {
     expect(capturedHeaders['User-Agent']).toBeDefined();
 
     const userAgent = capturedHeaders['User-Agent'] as string;
-    expect(userAgent).toMatch(/^twilio-agent-connect-typescript\/\d+\.\d+\.\d+$/);
+    expect(userAgent).toMatch(/^twilio-agent-connect-typescript\/\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/);
   });
 
   it('should include User-Agent header in ConversationClient requests', async () => {
@@ -94,7 +94,7 @@ describe('User-Agent Header', () => {
     expect(capturedHeaders['User-Agent']).toBeDefined();
 
     const userAgent = capturedHeaders['User-Agent'] as string;
-    expect(userAgent).toMatch(/^twilio-agent-connect-typescript\/\d+\.\d+\.\d+$/);
+    expect(userAgent).toMatch(/^twilio-agent-connect-typescript\/\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/);
   });
 
   it('should format User-Agent correctly', async () => {
@@ -102,7 +102,7 @@ describe('User-Agent Header', () => {
     const userAgent = (client as any).axiosInstance.defaults.headers['User-Agent'] as string;
 
     // Format: twilio-agent-connect-typescript/{version}
-    expect(userAgent).toMatch(/^twilio-agent-connect-typescript\/\d+\.\d+\.\d+$/);
+    expect(userAgent).toMatch(/^twilio-agent-connect-typescript\/\d+\.\d+\.\d+(-[0-9A-Za-z.]+)?$/);
 
     // Example: twilio-agent-connect-typescript/1.0.0
     expect(userAgent).toBe(`twilio-agent-connect-typescript/${packageJson.version}`);

@@ -76,8 +76,14 @@ jobs:
       - run: npm run build
       - name: Validate tag format and version match
         run: "${GITHUB_WORKSPACE}/.github/scripts/check-release-tag.sh twilio-agent-connect-typescript node"
+      - name: Guard - publish only the polycore-demo rehearsal package
+        run: |
+          name=$(node -p "require('./package.json').name")
+          if [ "$name" != "polycore-demo" ]; then
+            echo "::error::This branch must only publish polycore-demo, not '$name'"
+            exit 1
+          fi
       - name: Publish to npm
-        if: github.repository_owner == 'twilio'
         uses: twilio/sdk-actions/npm-publish@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
         with:
           registry: "https://registry.npmjs.org"
@@ -86,6 +92,26 @@ jobs:
           tag-prefix: "twilio-agent-connect-typescript@"
           access: "public"
           provenance: "true"
-      - name: Dry run (outside the twilio org)
-        if: github.repository_owner != 'twilio'
-        run: npm pack --dry-run --ignore-scripts
+
+  verify:
+    name: Install from npm
+    needs: [deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+          registry-url: "https://registry.npmjs.org"
+      - name: Install the published version and import it
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+          TAC_ANALYTICS_DISABLED: "true"
+        run: |
+          version="${TAG#twilio-agent-connect-typescript@}"
+          mkdir check && cd check && npm init -y >/dev/null
+          for i in $(seq 1 20); do
+            if npm install --no-audit --no-fund "polycore-demo@${version}"; then break; fi
+            echo "not on npm yet, retry $i"; sleep 15
+          done
+          npm view polycore-demo dist-tags
+          node --input-type=module -e "import * as tac from 'polycore-demo'; console.log(Object.keys(tac).length, 'exports; TAC:', typeof tac.TAC)"

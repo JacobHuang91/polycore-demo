@@ -81,14 +81,36 @@ jobs:
         run: "${GITHUB_WORKSPACE}/.github/scripts/check-release-tag.sh twilio-agent-connect-python python"
       - name: Build package
         run: uv build
+      - name: Guard - publish only the polycore-demo rehearsal package
+        run: |
+          name=$(python3 -c "import tomllib; print(tomllib.load(open('pyproject.toml', 'rb'))['project']['name'])")
+          if [ "$name" != "polycore-demo" ]; then
+            echo "::error::This branch must only publish polycore-demo, not '$name'"
+            exit 1
+          fi
       - name: Publish to PyPI
-        if: github.repository_owner == 'twilio'
         uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b # v1.14.0
         with:
           packages-dir: python/dist/
-      - name: Dry run (outside the twilio org)
-        if: github.repository_owner != 'twilio'
+
+  verify:
+    name: Install from PyPI
+    needs: [deploy]
+    runs-on: ubuntu-latest
+    env:
+      TAC_ANALYTICS_DISABLED: "true"
+    steps:
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - name: Install the published version and import tac
+        env:
+          TAG: ${{ github.event.release.tag_name }}
         run: |
-          echo "Would upload to PyPI:"
-          ls -l dist/
-          uvx twine check dist/*
+          version="${TAG#twilio-agent-connect-python@}"
+          for i in $(seq 1 20); do
+            if pip install --no-cache-dir "polycore-demo==${version}"; then break; fi
+            echo "not on PyPI yet, retry $i"; sleep 15
+          done
+          python -c "import tac, sys; print('tac', tac.__version__); sys.exit(tac.__version__ != '${version}')"
+          python -c "from tac import TAC, TACConfig; print('import OK')"
