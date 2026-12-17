@@ -80,7 +80,8 @@ jobs:
               ;;
             *)
               changed=$(.github/scripts/changed-packages.sh "$BASE")
-              pkgs=$(echo "$changed" | awk -F= '$2 == "true" { printf "%s\"%s\"", (n++ ? "," : ""), $1 }')
+              # The Rust core has no docs site of its own.
+              pkgs=$(echo "$changed" | awk -F= '$2 == "true" && $1 != "core" { printf "%s\"%s\"", (n++ ? "," : ""), $1 }')
               pkgs="[$pkgs]"
               publish=false
               ;;
