@@ -1,3 +1,6 @@
+# pre-commit reads its config only from the repository root.
+# Hooks run on the Python SDK only, as they did in its own repo.
+files: ^python/
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v4.4.0
@@ -20,4 +23,5 @@ repos:
     rev: v2.0.0
     hooks:
       - id: mypy
+        args: [--ignore-missing-imports, --scroll-output, --config-file=python/pyproject.toml]
         additional_dependencies: [types-all, "pydantic>=2.0.0,<3"]
