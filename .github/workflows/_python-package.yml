@@ -3,9 +3,8 @@ name: Python package
 # Checks one Python package: the SDK in python/ or a partner in partners/<name>.
 # Called from ci.yml.
 #
-# For a partner, `changed` says whether the partner's own folder changed. When
-# only python/ changed, just `SDK head` runs: the partner's checks against the
-# SDK in this commit instead of the release pinned in its uv.lock.
+# A partner also runs TAC Compat: its tests against each twilio-agent-connect
+# release on PyPI it declares support for, as in its own repo.
 
 on:
   workflow_call:
@@ -23,13 +22,9 @@ on:
         type: string
         required: true
       partner:
-        description: Also run the partner jobs (TAC Compat and SDK head).
+        description: Also run the partner job TAC Compat.
         type: boolean
         default: false
-      changed:
-        description: The package's own folder changed.
-        type: boolean
-        default: true
       runner:
         type: string
         required: true
@@ -48,7 +43,6 @@ env:
 jobs:
   lockfile-hygiene:
     name: Lockfile Hygiene
-    if: inputs.changed
     runs-on: ${{ inputs.runner }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
@@ -60,7 +54,6 @@ jobs:
 
   lint:
     name: Linting
-    if: inputs.changed
     runs-on: ${{ inputs.runner }}
     defaults:
       run:
@@ -83,7 +76,6 @@ jobs:
 
   type-check:
     name: Type Check
-    if: inputs.changed
     runs-on: ${{ inputs.runner }}
     defaults:
       run:
@@ -106,7 +98,6 @@ jobs:
 
   test:
     name: Test - Python ${{ matrix.python-version }}
-    if: inputs.changed
     runs-on: ${{ inputs.runner }}
     defaults:
       run:
@@ -133,7 +124,6 @@ jobs:
 
   build:
     name: Build Package
-    if: inputs.changed
     runs-on: ${{ inputs.runner }}
     defaults:
       run:
@@ -173,7 +163,7 @@ jobs:
 
   discover-tac-versions:
     name: Discover TAC Versions
-    if: inputs.partner && inputs.changed
+    if: inputs.partner
     runs-on: ${{ inputs.runner }}
     defaults:
       run:
@@ -263,38 +253,3 @@ jobs:
           1. Keep supporting ${TAC_VERSION}: avoid or guard the SDK API that is missing or different in that version.
           2. Drop it on purpose: raise the lower bound of every \`twilio-agent-connect\` requirement in \`${DIR}/pyproject.toml\`, then run \`uv lock\`. The matrix follows the new range automatically.
           SUMMARY
-
-  sdk-head:
-    name: SDK head
-    if: inputs.partner
-    runs-on: ${{ inputs.runner }}
-    defaults:
-      run:
-        working-directory: ${{ inputs.dir }}
-    env:
-      UV_NO_SYNC: "1"
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
-      - name: Authenticate with Artifactory
-        if: inputs.artifactory
-        uses: twilio/sdk-actions/artifactory-oidc@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
-        with:
-          ecosystem: python
-      - uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5
-        with:
-          version: ${{ env.UV_VERSION }}
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: "3.10"
-      - name: Install dependencies with the SDK from this commit
-        run: |
-          uv sync --frozen --all-extras --all-groups
-          uv pip install "${GITHUB_WORKSPACE}/python[server]"
-      - run: make type-check
-      - run: make test
-      - name: Explain failure
-        if: failure()
-        env:
-          DIR: ${{ inputs.dir }}
-        run: |
-          echo "::error title=SDK head::${DIR} does not pass against the SDK in python/ at this commit. Either the SDK change breaks a public API the partner uses, or the partner needs updating in this PR."

@@ -11,7 +11,7 @@
   "excludePrivate": true,
   "excludeExternals": true,
   "navigationLinks": {
-    "GitHub": "https://github.com/twilio/twilio-agent-connect-typescript",
+    "GitHub": "https://github.com/twilio/twilio-agent-connect/tree/main/typescript",
     "Twilio Docs": "https://www.twilio.com/docs/conversations/agent-connect"
   },
   "sort": ["source-order"],

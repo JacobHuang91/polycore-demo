@@ -3,7 +3,7 @@
 #
 # usage: changed-packages.sh [BASE_SHA]
 #
-# Compares BASE_SHA with HEAD. With no BASE_SHA (schedule, workflow_dispatch),
+# Compares BASE_SHA with HEAD. With no BASE_SHA (workflow_dispatch),
 # an all-zero one (a new branch) or one this clone doesn't have, every package
 # counts as changed. So does any change to .github/workflows or .github/scripts.
 set -euo pipefail

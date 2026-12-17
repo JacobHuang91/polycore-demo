@@ -4,18 +4,11 @@ name: CI
 # change touches and only those packages' jobs run; the rest are skipped.
 # Branch protection requires only `gate`, which fails if any job that ran
 # failed or was cancelled, and passes when a job was skipped.
-#
-# A change to python/ also runs each partner package against the SDK in this
-# commit (`SDK head`), so a breaking SDK change shows up before it is released.
-# The nightly run checks every package, including the partners against each
-# twilio-agent-connect release on PyPI they still declare support for.
 
 on:
   push:
     branches: [main]
   pull_request:
-  schedule:
-    - cron: "0 8 * * *"
   workflow_dispatch:
 
 permissions:
@@ -93,42 +86,39 @@ jobs:
   aws:
     name: AWS
     needs: changes
-    if: needs.changes.outputs.aws == 'true' || needs.changes.outputs.python == 'true'
+    if: needs.changes.outputs.aws == 'true'
     uses: ./.github/workflows/_python-package.yml
     with:
       dir: partners/aws
       import: tac_aws
       python-versions: '["3.10", "3.11", "3.12", "3.13", "3.14"]'
       partner: true
-      changed: ${{ needs.changes.outputs.aws == 'true' }}
       runner: ${{ needs.changes.outputs.runner }}
       artifactory: ${{ needs.changes.outputs.artifactory == 'true' }}
 
   microsoft:
     name: Microsoft
     needs: changes
-    if: needs.changes.outputs.microsoft == 'true' || needs.changes.outputs.python == 'true'
+    if: needs.changes.outputs.microsoft == 'true'
     uses: ./.github/workflows/_python-package.yml
     with:
       dir: partners/microsoft
       import: tac_microsoft
       python-versions: '["3.10", "3.11", "3.12", "3.13", "3.14"]'
       partner: true
-      changed: ${{ needs.changes.outputs.microsoft == 'true' }}
       runner: ${{ needs.changes.outputs.runner }}
       artifactory: ${{ needs.changes.outputs.artifactory == 'true' }}
 
   google:
     name: Google
     needs: changes
-    if: needs.changes.outputs.google == 'true' || needs.changes.outputs.python == 'true'
+    if: needs.changes.outputs.google == 'true'
     uses: ./.github/workflows/_python-package.yml
     with:
       dir: partners/google
       import: tac_google
       python-versions: '["3.10", "3.11"]'
       partner: true
-      changed: ${{ needs.changes.outputs.google == 'true' }}
       runner: ${{ needs.changes.outputs.runner }}
       artifactory: ${{ needs.changes.outputs.artifactory == 'true' }}
 

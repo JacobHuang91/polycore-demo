@@ -1,8 +1,8 @@
 site_name: Twilio Agent Connect (Microsoft)
 site_description: Azure integrations for Twilio Agent Connect - Microsoft Agent Framework and Azure AI Foundry Voice Live connectors
-site_url: https://twilio.github.io/twilio-agent-connect-microsoft/
-repo_url: https://github.com/twilio/twilio-agent-connect-microsoft
-repo_name: twilio/twilio-agent-connect-microsoft
+site_url: https://twilio.github.io/twilio-agent-connect/microsoft/
+repo_url: https://github.com/twilio/twilio-agent-connect
+repo_name: twilio/twilio-agent-connect
 copyright: Copyright &copy; Twilio
 
 extra:
@@ -45,8 +45,10 @@ plugins:
           paths: [src]
           # Resolve TAC core types (TAC, ConversationSession, ...) against the
           # published TAC Python docs so cross-repo signatures link out.
+          # TAC_PYTHON_INVENTORY overrides the URL (docs.yml sets it outside
+          # the twilio org, where this site doesn't exist).
           inventories:
-            - https://twilio.github.io/twilio-agent-connect-python/latest/objects.inv
+            - !ENV [TAC_PYTHON_INVENTORY, "https://twilio.github.io/twilio-agent-connect/python/latest/objects.inv"]
           options:
             docstring_style: google
             show_source: false

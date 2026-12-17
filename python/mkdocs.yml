@@ -1,8 +1,8 @@
 site_name: Twilio Agent Connect (Python)
 site_description: A Python framework for building agentic applications with Twilio
-site_url: https://twilio.github.io/twilio-agent-connect-python/
-repo_url: https://github.com/twilio/twilio-agent-connect-python
-repo_name: twilio/twilio-agent-connect-python
+site_url: https://twilio.github.io/twilio-agent-connect/python/
+repo_url: https://github.com/twilio/twilio-agent-connect
+repo_name: twilio/twilio-agent-connect
 copyright: Copyright &copy; Twilio
 
 extra:
