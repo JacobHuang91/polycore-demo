@@ -99,12 +99,16 @@ jobs:
           npm ci --ignore-scripts
           rustup target add "$TARGET"
           npx napi build --platform --release --manifest-path ../core/crates/tac-core-node/Cargo.toml --output-dir native --js binding.cjs --dts binding.d.cts --target "$TARGET" $CROSS
-      # Built natively in Alpine, so it links against musl.
+      # Built natively in Alpine, so it links against musl. napi build treats
+      # a musl target as a cross build and asks for <arch>-linux-musl-gcc,
+      # which Alpine doesn't have: its own gcc is the native linker.
       - name: Build (napi build in Alpine)
         if: matrix.how == 'alpine'
         working-directory: .
         run: |
           docker run --rm -v "$PWD:/w" -w /w/typescript -e RUSTFLAGS="-C target-feature=-crt-static" \
+            -e CARGO_TARGET_X86_64_UNKNOWN_LINUX_MUSL_LINKER=gcc \
+            -e CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=gcc \
             rust:1-alpine sh -c 'apk add --no-cache nodejs npm musl-dev >/dev/null \
               && npm ci --ignore-scripts \
               && npx napi build --platform --release --manifest-path ../core/crates/tac-core-node/Cargo.toml --output-dir native --js binding.cjs --dts binding.d.cts'
