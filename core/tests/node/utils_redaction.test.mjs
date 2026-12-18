@@ -4,8 +4,7 @@
 // TAC_NATIVE=<dir> runs it against another native/ folder, such as the one in
 // an installed package (the release workflow does this on each platform).
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
@@ -38,8 +37,13 @@ test('a non-string argument throws', () => {
   assert.throws(() => core.maskPhone(14155551234), { code: 'StringExpected' });
 });
 
-test('native/index.js exports every binding function', () => {
-  const binding = createRequire(nativeDir)('./binding.cjs');
-  const exported = Object.keys(binding).filter(k => typeof binding[k] === 'function');
-  assert.deepEqual(Object.keys(core).sort(), exported.sort());
+test('native/index.js exports every addon function', () => {
+  const { _addon: addon, ...exports } = core;
+  const functions = Object.keys(addon).filter(k => typeof addon[k] === 'function');
+  assert.deepEqual(Object.keys(exports).sort(), functions.sort());
+});
+
+test('native/ ships no generated loader', () => {
+  // napi-rs's loader falls back to per-platform package names we don't own.
+  assert.equal(existsSync(new URL('binding.cjs', nativeDir)), false);
 });
