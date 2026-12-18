@@ -14,12 +14,13 @@ on:
       artifactory:
         type: boolean
         default: false
-      core-dir:
+      core:
         description: >-
-          The core's Node binding (e.g. core/node), when the SDK depends on it
-          with file:. Its native addon is built here before the jobs that load it.
-        type: string
-        default: ""
+          The package compiles the Rust core in core/ (napi build, run by
+          npm ci), so its jobs set up Rust, and the test job also runs
+          core/tests/node.
+        type: boolean
+        default: false
 
 permissions:
   id-token: write
@@ -70,6 +71,9 @@ jobs:
           node-version: "22.13"
           cache: npm
           cache-dependency-path: ${{ inputs.dir }}/package-lock.json
+      - name: Set up Rust
+        if: inputs.core
+        uses: ./.github/actions/setup-rust
       - run: npm ci
       - run: npm run lint
       - run: npm run format:check
@@ -90,6 +94,9 @@ jobs:
           node-version: "22.13"
           cache: npm
           cache-dependency-path: ${{ inputs.dir }}/package-lock.json
+      - name: Set up Rust
+        if: inputs.core
+        uses: ./.github/actions/setup-rust
       - run: npm ci
       - run: npm run typecheck
 
@@ -114,16 +121,14 @@ jobs:
           cache: npm
           cache-dependency-path: ${{ inputs.dir }}/package-lock.json
       - name: Set up Rust
-        if: inputs.core-dir != ''
+        if: inputs.core
         uses: ./.github/actions/setup-rust
-      - name: Build the core's native addon
-        if: inputs.core-dir != ''
-        working-directory: ${{ inputs.core-dir }}
-        run: |
-          npm ci
-          npm run build
       - run: npm ci
       - run: npm test
+      # The core's fixtures, through the addon npm ci built into native/.
+      - name: Core fixtures
+        if: inputs.core
+        run: node --test ../core/tests/node/
 
   build:
     name: Build Package
@@ -142,14 +147,8 @@ jobs:
           cache: npm
           cache-dependency-path: ${{ inputs.dir }}/package-lock.json
       - name: Set up Rust
-        if: inputs.core-dir != ''
+        if: inputs.core
         uses: ./.github/actions/setup-rust
-      - name: Build the core's native addon
-        if: inputs.core-dir != ''
-        working-directory: ${{ inputs.core-dir }}
-        run: |
-          npm ci
-          npm run build
       - run: npm ci
       - run: npm run build
       - name: Check build output

@@ -26,8 +26,8 @@ export default defineConfig({
     'pino',
     'zod',
     '@segment/analytics-node',
-    // Rust core: loads a native addon for the platform, so it can't be bundled.
-    'polycore-demo-core',
+    // The Rust core addon (package.json `imports`), loaded at runtime.
+    '#native',
   ],
   esbuildOptions(options) {
     options.alias = {

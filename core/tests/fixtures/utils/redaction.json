@@ -1,0 +1,142 @@
+[
+  {
+    "fn": "mask_phone",
+    "input": "+14155551234",
+    "expected": "+1***1234"
+  },
+  {
+    "fn": "mask_phone",
+    "input": "123456",
+    "expected": "***"
+  },
+  {
+    "fn": "mask_phone",
+    "input": "1234567",
+    "expected": "12***4567"
+  },
+  {
+    "fn": "mask_phone",
+    "input": null,
+    "expected": "***"
+  },
+  {
+    "fn": "mask_phone",
+    "input": "",
+    "expected": "***"
+  },
+  {
+    "fn": "mask_phone",
+    "input": "   ",
+    "expected": "***"
+  },
+  {
+    "fn": "mask_phone",
+    "input": " +14155551234 ",
+    "expected": "+1***1234"
+  },
+  {
+    "fn": "mask_phone",
+    "input": "+1 (415) 555-1234",
+    "expected": "+1***1234"
+  },
+  {
+    "fn": "mask_phone",
+    "input": "whatsapp:+14155551234",
+    "expected": "wh***1234"
+  },
+  {
+    "fn": "mask_phone",
+    "input": "+44 20 7946 0958",
+    "expected": "+4***0958"
+  },
+  {
+    "fn": "mask_phone",
+    "input": "日本語電話番号です",
+    "expected": "日本***番号です"
+  },
+  {
+    "fn": "mask_email",
+    "input": "alice@example.com",
+    "expected": "a***@example.com"
+  },
+  {
+    "fn": "mask_email",
+    "input": "@example.com",
+    "expected": "***"
+  },
+  {
+    "fn": "mask_email",
+    "input": "no-at-sign",
+    "expected": "***"
+  },
+  {
+    "fn": "mask_email",
+    "input": null,
+    "expected": "***"
+  },
+  {
+    "fn": "mask_email",
+    "input": "",
+    "expected": "***"
+  },
+  {
+    "fn": "mask_email",
+    "input": " bob@example.com ",
+    "expected": "b***@example.com"
+  },
+  {
+    "fn": "mask_email",
+    "input": "a@b",
+    "expected": "a***@b"
+  },
+  {
+    "fn": "mask_email",
+    "input": "first.last+tag@sub.example.co.uk",
+    "expected": "f***@sub.example.co.uk"
+  },
+  {
+    "fn": "mask_email",
+    "input": "ü@exämple.de",
+    "expected": "ü***@exämple.de"
+  },
+  {
+    "fn": "mask_address",
+    "input": "alice@example.com",
+    "expected": "a***@example.com"
+  },
+  {
+    "fn": "mask_address",
+    "input": "+14155551234",
+    "expected": "+1***1234"
+  },
+  {
+    "fn": "mask_address",
+    "input": "client:alice",
+    "expected": "cl***lice"
+  },
+  {
+    "fn": "mask_address",
+    "input": null,
+    "expected": "***"
+  },
+  {
+    "fn": "mask_address",
+    "input": "",
+    "expected": "***"
+  },
+  {
+    "fn": "mask_address",
+    "input": "   ",
+    "expected": "***"
+  },
+  {
+    "fn": "mask_address",
+    "input": "x",
+    "expected": "***"
+  },
+  {
+    "fn": "mask_address",
+    "input": "whatsapp:+14155551234",
+    "expected": "wh***1234"
+  }
+]

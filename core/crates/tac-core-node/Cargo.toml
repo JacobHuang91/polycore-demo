@@ -1,6 +1,6 @@
 [package]
 name = "tac-core-node"
-description = "Node binding of tac-core (napi-rs)"
+description = "Node binding of tac-core (napi-rs), built into the TypeScript SDK's native/"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true

@@ -1,13 +1,13 @@
 [workspace]
 resolver = "2"
-members = ["crates/tac-core", "python", "node"]
+members = ["crates/tac-core", "crates/tac-core-py", "crates/tac-core-node"]
 
 [workspace.package]
 version = "0.1.0"
 edition = "2021"
 rust-version = "1.80"
 license = "MIT"
-repository = "https://github.com/JacobHuang91/polycore-demo"
+repository = "https://github.com/twilio/twilio-agent-connect"
 
 [workspace.dependencies]
 tac-core = { path = "crates/tac-core" }

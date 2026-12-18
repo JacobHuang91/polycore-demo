@@ -1,6 +1,15 @@
 """PII redaction utilities for log output."""
 
-from tac_core import MASK as _MASK, redact_twiml_parameters as _core_redact_twiml_parameters
+import re
+
+from tac import _tac_core as _core  # Rust core, compiled into this package
+
+_MASK = "***"
+
+_TWIML_PARAMETER_VALUE = re.compile(
+    r"(<Parameter\b[^>]*?\bvalue=)([\"'])(.*?)\2",
+    re.IGNORECASE,
+)
 
 
 def mask_phone(value: str | None) -> str:
@@ -8,12 +17,7 @@ def mask_phone(value: str | None) -> str:
 
     Returns ``"***"`` for ``None``, empty, or short (< 7 char) inputs.
     """
-    if not value:
-        return _MASK
-    value = value.strip()
-    if not value or len(value) < 7:
-        return _MASK
-    return value[:2] + _MASK + value[-4:]
+    return _core.mask_phone(value)
 
 
 def mask_email(value: str | None) -> str:
@@ -21,15 +25,7 @@ def mask_email(value: str | None) -> str:
 
     Returns ``"***"`` for ``None``, empty, or strings without ``@``.
     """
-    if not value:
-        return _MASK
-    value = value.strip()
-    if not value:
-        return _MASK
-    at_index = value.find("@")
-    if at_index < 1:
-        return _MASK
-    return value[0] + _MASK + value[at_index:]
+    return _core.mask_email(value)
 
 
 def mask_address(value: str | None) -> str:
@@ -38,11 +34,7 @@ def mask_address(value: str | None) -> str:
     Delegates to :func:`mask_email` if the value contains ``@``,
     otherwise to :func:`mask_phone`.
     """
-    if not value or not value.strip():
-        return _MASK
-    if "@" in value:
-        return mask_email(value)
-    return mask_phone(value)
+    return _core.mask_address(value)
 
 
 def redact_twiml_parameters(twiml: str | None) -> str:
@@ -58,4 +50,4 @@ def redact_twiml_parameters(twiml: str | None) -> str:
     """
     if not twiml:
         return ""
-    return _core_redact_twiml_parameters(twiml)
+    return _TWIML_PARAMETER_VALUE.sub(rf"\1\g<2>{_MASK}\g<2>", twiml)

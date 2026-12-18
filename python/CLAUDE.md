@@ -35,6 +35,8 @@ uv run pytest tests/test_tac.py::test_function_name  # Single test
 
 Lint and format run ruff over the whole repo; mypy covers `src/tac`, `getting_started` and `e2e`; pytest covers `tests/` (`make e2e` runs `e2e/` separately).
 
+**Rust core**: the package compiles the shared Rust core (`../core`) in as the private module `tac._tac_core` (maturin is the build backend; `src/tac/_tac_core.pyi` is its stub), so a Rust toolchain is needed. `uv sync` builds it and rebuilds after a Rust change. `mask_phone`, `mask_email` and `mask_address` in `utils/redaction.py` call it. Its fixtures run with `uv run pytest ../core/tests/python`.
+
 ## Package Structure
 
 ```

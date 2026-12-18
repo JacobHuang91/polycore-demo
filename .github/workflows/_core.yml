@@ -1,9 +1,9 @@
 name: Rust core
 
-# Checks the Rust core in core/: the crate, then the Python and Node bindings
-# built and tested on Linux (x64 and arm64), macOS (arm64) and Windows (x64).
-# Called from ci.yml. Building every published target (8 of them, with
-# manylinux/musllinux wheels) is the core release workflow's job.
+# Checks the Rust core in core/: format, clippy and the Rust tests, which run
+# core/tests/fixtures through the crate (`make check`). The Python and Node
+# bindings are tested by the SDK jobs, which compile the core into their own
+# packages and run the same fixtures. Called from ci.yml.
 
 on:
   workflow_call:
@@ -16,12 +16,11 @@ permissions:
   contents: read
 
 env:
-  UV_VERSION: "0.9.26"
   CARGO_TERM_COLOR: always
 
 jobs:
-  crate:
-    name: Crate
+  check:
+    name: Check
     runs-on: ${{ inputs.runner }}
     defaults:
       run:
@@ -31,68 +30,4 @@ jobs:
       - uses: ./.github/actions/setup-rust
         with:
           components: rustfmt,clippy
-      - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      - run: cargo test --workspace --locked
-
-  bindings:
-    name: Bindings - ${{ matrix.os }}
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
-    defaults:
-      run:
-        shell: bash
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
-      - uses: ./.github/actions/setup-rust
-      - uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5
-        with:
-          version: ${{ env.UV_VERSION }}
-      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
-        with:
-          python-version: "3.10"
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
-        with:
-          node-version: "22.13"
-
-      - name: Python - build the wheel
-        working-directory: core/python
-        run: |
-          uv build --wheel --out-dir dist
-          ls -l dist
-      # The wheel is abi3, so one built on 3.10 must also load on the newest Python.
-      - name: Python - test the wheel on 3.10 and 3.14
-        working-directory: core/python
-        run: |
-          for py in 3.10 3.14; do
-            rm -rf .venv
-            uv venv --python "$py"
-            uv pip install dist/*.whl pytest
-            uv run --no-project python -m pytest tests -q
-          done
-
-      - name: Node - install
-        working-directory: core/node
-        run: npm ci --no-audit --no-fund
-      # On Windows, @napi-rs/cli 3.12's artifact-lock cleanup loops forever
-      # ("Failed to clean up filesystem reconciliation metadata"), so the addon
-      # is built with cargo and copied to the name index.js loads.
-      - name: Node - build
-        working-directory: core/node
-        env:
-          IS_WINDOWS: ${{ runner.os == 'Windows' }}
-        run: |
-          if [ "$IS_WINDOWS" = true ]; then
-            cargo build --release --locked -p tac-core-node
-            cp ../target/release/tac_core_node.dll tac-core.win32-x64-msvc.node
-          else
-            npm run build
-          fi
-          ls -l *.node
-      - name: Node - test
-        working-directory: core/node
-        run: npm test
+      - run: make check

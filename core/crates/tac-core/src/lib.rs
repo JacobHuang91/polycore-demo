@@ -1,7 +1,4 @@
-//! Logic shared by the Twilio Agent Connect SDKs.
-//!
-//! Pure functions only: no I/O, no async, no globals the caller can see. Each SDK
-//! calls these through its binding (`core/python`, `core/node`) and keeps its own
-//! public API, so moving a function here changes no SDK behavior.
+//! Logic shared by the TAC SDKs. The module tree mirrors the Python SDK's
+//! package tree: `tac.utils.redaction` is `tac_core::utils::redaction`.
 
-pub mod redaction;
+pub mod utils;

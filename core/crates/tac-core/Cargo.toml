@@ -1,6 +1,6 @@
 [package]
 name = "tac-core"
-description = "Logic shared by the Twilio Agent Connect SDKs. Pure Rust, no I/O."
+description = "Language-independent logic shared by the TAC SDKs"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -8,9 +8,11 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
-[dependencies]
-regex = "1.13"
-
 [dev-dependencies]
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+
+# Each binding runs the same fixtures (core/tests/fixtures); this is Rust's run.
+[[test]]
+name = "utils_redaction"
+path = "../../tests/rust/utils_redaction.rs"

@@ -70,8 +70,8 @@ jobs:
     with:
       runner: ${{ needs.changes.outputs.runner }}
 
-  # Both SDKs build the core from core/ in this commit (Python through a uv
-  # path source, TypeScript through a file: dependency), so their jobs need Rust.
+  # Both SDKs compile the core in core/ into their own package (Python with
+  # maturin, TypeScript with napi build), so their jobs set up Rust.
   python:
     name: Python SDK
     needs: changes
@@ -80,7 +80,7 @@ jobs:
     with:
       dir: python
       import: tac
-      core-dir: core/python
+      core: true
       python-versions: '["3.10", "3.11", "3.12", "3.13", "3.14"]'
       runner: ${{ needs.changes.outputs.runner }}
       artifactory: ${{ needs.changes.outputs.artifactory == 'true' }}
@@ -92,7 +92,7 @@ jobs:
     uses: ./.github/workflows/_typescript-package.yml
     with:
       dir: typescript
-      core-dir: core/node
+      core: true
       runner: ${{ needs.changes.outputs.runner }}
       artifactory: ${{ needs.changes.outputs.artifactory == 'true' }}
 

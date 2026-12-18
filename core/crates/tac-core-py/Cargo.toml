@@ -1,6 +1,6 @@
 [package]
 name = "tac-core-py"
-description = "Python binding of tac-core (PyO3)"
+description = "Python binding of tac-core (PyO3), built into the Python SDK as tac._tac_core"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,7 +9,7 @@ repository.workspace = true
 publish = false
 
 [lib]
-name = "_native"
+name = "_tac_core"
 crate-type = ["cdylib"]
 
 [dependencies]
