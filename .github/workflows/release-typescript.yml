@@ -98,7 +98,7 @@ jobs:
         run: |
           npm ci --ignore-scripts
           rustup target add "$TARGET"
-          npx napi build --platform --release --manifest-path ../core/crates/tac-core-node/Cargo.toml --output-dir native --js binding.cjs --dts binding.d.cts --target "$TARGET" $CROSS
+          npx napi build --platform --release --manifest-path ../core/crates/tac-core-node/Cargo.toml --output-dir native --no-js --dts binding.d.cts --target "$TARGET" $CROSS
       # Built natively in Alpine, so it links against musl. napi build treats
       # a musl target as a cross build and asks for <arch>-linux-musl-gcc,
       # which Alpine doesn't have: its own gcc is the native linker.
@@ -111,7 +111,7 @@ jobs:
             -e CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER=gcc \
             rust:1-alpine sh -c 'apk add --no-cache nodejs npm musl-dev >/dev/null \
               && npm ci --ignore-scripts \
-              && npx napi build --platform --release --manifest-path ../core/crates/tac-core-node/Cargo.toml --output-dir native --js binding.cjs --dts binding.d.cts'
+              && npx napi build --platform --release --manifest-path ../core/crates/tac-core-node/Cargo.toml --output-dir native --no-js --dts binding.d.cts'
           sudo chown -R "$(id -u)" typescript
       # On Windows, @napi-rs/cli 3.12's artifact-lock cleanup loops forever
       # ("Failed to clean up filesystem reconciliation metadata"), so the addon
@@ -143,8 +143,8 @@ jobs:
           node-version: 24
           cache: npm
           cache-dependency-path: typescript/package-lock.json
-      # npm ci runs napi build, which writes the loader (binding.cjs) and its
-      # types; the addon it builds for this runner is replaced below.
+      # npm ci runs napi build, which writes the addon's types (binding.d.cts);
+      # the addon it builds for this runner is replaced below.
       - uses: ./.github/actions/setup-rust
       - run: npm ci
       - run: npm run build

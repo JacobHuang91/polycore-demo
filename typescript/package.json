@@ -23,12 +23,11 @@
     "dist",
     "native/index.js",
     "native/index.d.ts",
-    "native/binding.cjs",
     "native/binding.d.cts",
     "native/*.node"
   ],
   "scripts": {
-    "build:native": "napi build --platform --release --manifest-path ../core/crates/tac-core-node/Cargo.toml --output-dir native --js binding.cjs --dts binding.d.cts",
+    "build:native": "napi build --platform --release --manifest-path ../core/crates/tac-core-node/Cargo.toml --output-dir native --no-js --dts binding.d.cts",
     "build": "tsup",
     "clean": "rimraf dist packages/*/dist",
     "prepare": "npm run build:native",
