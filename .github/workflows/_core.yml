@@ -38,6 +38,7 @@ jobs:
   bindings:
     name: Bindings - ${{ matrix.os }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -74,10 +75,12 @@ jobs:
             uv run --no-project python -m pytest tests -q
           done
 
+      - name: Node - install
+        working-directory: core/node
+        run: npm ci --no-audit --no-fund
       - name: Node - build
         working-directory: core/node
         run: |
-          npm ci
           npm run build
           ls -l *.node
       - name: Node - test
