@@ -1,6 +1,6 @@
 // Runs core/tests/fixtures/utils/redaction.json through the Node binding, as
 // the TypeScript SDK loads it (typescript/native, the `#native` path).
-// Run from typescript/: node --test ../core/tests/node/
+// Run from typescript/: node --test ../core/tests/node/*.test.mjs
 // TAC_NATIVE=<dir> runs it against another native/ folder, such as the one in
 // an installed package (the release workflow does this on each platform).
 import assert from 'node:assert/strict';

@@ -128,7 +128,7 @@ jobs:
       # The core's fixtures, through the addon npm ci built into native/.
       - name: Core fixtures
         if: inputs.core
-        run: node --test ../core/tests/node/
+        run: node --test ../core/tests/node/*.test.mjs
 
   build:
     name: Build Package

@@ -57,7 +57,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: node --test ../core/tests/node/
+      - run: node --test ../core/tests/node/*.test.mjs
       - run: npm run build
 
   addons:
@@ -198,7 +198,7 @@ jobs:
           npm install --no-audit --no-fund "$tgz"
           node --input-type=module -e "const tac = await import('twilio-agent-connect'); console.log('imported', Object.keys(tac).length, 'exports')"
           cd ..
-          TAC_NATIVE=consumer/node_modules/twilio-agent-connect/native node --test core/tests/node/
+          TAC_NATIVE=consumer/node_modules/twilio-agent-connect/native node --test core/tests/node/*.test.mjs
           SH
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
         if: ${{ !matrix.alpine }}

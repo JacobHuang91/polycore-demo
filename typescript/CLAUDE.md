@@ -33,7 +33,7 @@ npm run example:overview   # Also example:getting-started, example:chat, example
 npm run example -- getting_started/examples/<features|partners>/<file>.ts  # Run a single-file example
 ```
 
-**Rust core**: the package compiles the shared Rust core (`../core`) in as a native addon in `native/` (`npm run build:native`, which `npm ci` and `npm test` run), so a Rust toolchain is needed. The SDK imports it through the private `#native` path (`native/index.js`, which wraps the loader napi-rs generates). `maskPhone`, `maskEmail` and `maskAddress` in `packages/core/src/util/log-redaction.ts` call it. Its fixtures run with `node --test ../core/tests/node/`.
+**Rust core**: the package compiles the shared Rust core (`../core`) in as a native addon in `native/` (`npm run build:native`, which `npm ci` and `npm test` run), so a Rust toolchain is needed. The SDK imports it through the private `#native` path (`native/index.js`, which wraps the loader napi-rs generates). `maskPhone`, `maskEmail` and `maskAddress` in `packages/core/src/util/log-redaction.ts` call it. Its fixtures run with `node --test ../core/tests/node/*.test.mjs`.
 
 ESLint covers `packages/*/src`, `src`, `getting_started/twilio-setup/src`, `getting_started/examples/{overview.ts,features,partners}`, `e2e/` and `.claude/skills/e2e/`; Prettier covers those plus all of `getting_started/`; neither runs on `tests/`. The root `tsconfig.json` excludes `getting_started/`.
 
