@@ -113,7 +113,7 @@ def track_event(event: str, account_sid: str, **properties: Any) -> None:
             properties={
                 "account_sid": account_sid,
                 **{k: v for k, v in properties.items() if v is not None},
-                "sdk_version": version("twilio-agent-connect"),
+                "sdk_version": version("polycore-demo"),
                 "sdk_package": _SDK_PACKAGE,
             },
         )

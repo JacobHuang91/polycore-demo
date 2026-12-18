@@ -200,9 +200,9 @@ jobs:
           mkdir -p consumer && cd consumer
           npm init -y >/dev/null
           npm install --no-audit --no-fund "$tgz"
-          node --input-type=module -e "const tac = await import('twilio-agent-connect'); console.log('imported', Object.keys(tac).length, 'exports')"
+          node --input-type=module -e "const tac = await import('polycore-demo'); console.log('imported', Object.keys(tac).length, 'exports')"
           cd ..
-          TAC_NATIVE=consumer/node_modules/twilio-agent-connect/native node --test core/tests/node/*.test.mjs
+          TAC_NATIVE=consumer/node_modules/polycore-demo/native node --test core/tests/node/*.test.mjs
           SH
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
         if: ${{ !matrix.alpine }}
@@ -257,8 +257,15 @@ jobs:
           ls -l npm-package/package/native/
       - name: Validate tag format and version match
         run: "${GITHUB_WORKSPACE}/.github/scripts/check-release-tag.sh twilio-agent-connect-typescript node"
+      - name: Guard - publish only the polycore-demo rehearsal package
+        working-directory: npm-package/package
+        run: |
+          name=$(node -p "require('./package.json').name")
+          if [ "$name" != "polycore-demo" ]; then
+            echo "::error::This branch must only publish polycore-demo, not '$name'"
+            exit 1
+          fi
       - name: Publish to npm
-        if: github.repository_owner == 'twilio'
         uses: twilio/sdk-actions/npm-publish@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
         with:
           registry: "https://registry.npmjs.org"
@@ -267,7 +274,70 @@ jobs:
           tag-prefix: "twilio-agent-connect-typescript@"
           access: "public"
           provenance: "true"
-      - name: Dry run (outside the twilio org)
-        if: github.repository_owner != 'twilio'
-        working-directory: npm-package/package
-        run: npm pack --dry-run --ignore-scripts
+
+  # Test-branch only: install the version just published from npm on each of
+  # the 7 platforms, on Node 22 and 24, and run an SDK import plus the core
+  # fixtures through the addon the installed package loads.
+  verify:
+    name: From npm - ${{ matrix.platform }}
+    needs: [deploy]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      TAC_ANALYTICS_DISABLED: "true"
+    defaults:
+      run:
+        shell: bash
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: linux-x64-gnu, runner: ubuntu-latest }
+          - { platform: linux-arm64-gnu, runner: ubuntu-24.04-arm }
+          - { platform: linux-x64-musl, runner: ubuntu-latest, alpine: true }
+          - { platform: linux-arm64-musl, runner: ubuntu-24.04-arm, alpine: true }
+          - { platform: darwin-arm64, runner: macos-latest }
+          - { platform: darwin-x64, runner: macos-15-intel }
+          - { platform: win32-x64-msvc, runner: windows-latest }
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - name: Write the test script
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version="${TAG#twilio-agent-connect-typescript@}"
+          cat > verify.sh <<SH
+          set -eu
+          rm -rf consumer && mkdir consumer && cd consumer
+          npm init -y >/dev/null
+          for i in \$(seq 1 20); do
+            if npm install --no-audit --no-fund --registry https://registry.npmjs.org "polycore-demo@${version}"; then break; fi
+            echo "not on npm yet, retry \$i"; sleep 15
+          done
+          node -p "'installed polycore-demo@' + require('./node_modules/polycore-demo/package.json').version"
+          ls node_modules/polycore-demo/native/
+          node --input-type=module -e "const tac = await import('polycore-demo'); console.log('imported', Object.keys(tac).length, 'exports; maskPhone ->', tac.maskPhone ? tac.maskPhone('+14155551234') : 'n/a')"
+          cd ..
+          TAC_NATIVE=consumer/node_modules/polycore-demo/native node --test core/tests/node/*.test.mjs
+          SH
+          cat verify.sh
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        if: ${{ !matrix.alpine }}
+        with:
+          node-version: 22
+      - name: Test on Node 22
+        if: ${{ !matrix.alpine }}
+        run: bash verify.sh
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        if: ${{ !matrix.alpine }}
+        with:
+          node-version: 24
+      - name: Test on Node 24
+        if: ${{ !matrix.alpine }}
+        run: bash verify.sh
+      - name: Test on Alpine, Node 22 and 24
+        if: matrix.alpine
+        run: |
+          for node in 22 24; do
+            docker run --rm -e TAC_ANALYTICS_DISABLED=true -v "$PWD:/w" -w /w "node:${node}-alpine" sh verify.sh
+          done

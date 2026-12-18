@@ -14,7 +14,7 @@ if [ "$tag" = "$GITHUB_REF" ]; then
   echo "::error::Not a tag or release run (GITHUB_REF=$GITHUB_REF)"
   exit 1
 fi
-if [[ ! "$tag" =~ ^${package}@[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]]; then
+if [[ ! "$tag" =~ ^${package}@[0-9]+\.[0-9]+\.[0-9]+([-.]?[0-9A-Za-z.]+)?$ ]]; then
   echo "::error::Release tag must be ${package}@1.2.3 (got '$tag')"
   exit 1
 fi

@@ -1,7 +1,7 @@
 from importlib.metadata import version
 from typing import TYPE_CHECKING, Any
 
-__version__ = version("twilio-agent-connect")
+__version__ = version("polycore-demo")
 
 # isort: off
 # ``tac.core`` must load before ``tac.context.base`` to avoid a circular import
