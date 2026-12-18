@@ -1,0 +1,33 @@
+name: Rust core
+
+# Checks the Rust core in core/: format, clippy and the Rust tests, which run
+# core/tests/fixtures through the crate (`make check`). The Python and Node
+# bindings are tested by the SDK jobs, which compile the core into their own
+# packages and run the same fixtures. Called from ci.yml.
+
+on:
+  workflow_call:
+    inputs:
+      runner:
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Check
+    runs-on: ${{ inputs.runner }}
+    defaults:
+      run:
+        working-directory: core
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: ./.github/actions/setup-rust
+        with:
+          components: rustfmt,clippy
+      - run: make check

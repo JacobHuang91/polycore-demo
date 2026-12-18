@@ -28,3 +28,7 @@ docs/
 getting_started/examples/features/multi-tenant/tenants.json
 # Its location before the move to features/, still ignored so an existing copy isn't committed
 getting_started/examples/multi-tenant/tenants.json
+
+# Rust core addon and its types, built by `npm run build:native` (npm ci runs it)
+native/binding.d.cts
+native/*.node

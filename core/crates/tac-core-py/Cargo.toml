@@ -1,0 +1,18 @@
+[package]
+name = "tac-core-py"
+description = "Python binding of tac-core (PyO3), built into the Python SDK as tac._tac_core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+name = "_tac_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+tac-core.workspace = true
+# abi3: one wheel per platform covers every Python from 3.10 on.
+pyo3 = { version = "0.30", features = ["extension-module", "abi3-py310"] }

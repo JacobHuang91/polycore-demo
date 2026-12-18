@@ -80,7 +80,8 @@ jobs:
               ;;
             *)
               changed=$(.github/scripts/changed-packages.sh "$BASE")
-              pkgs=$(echo "$changed" | awk -F= '$2 == "true" { printf "%s\"%s\"", (n++ ? "," : ""), $1 }')
+              # The Rust core has no docs site of its own.
+              pkgs=$(echo "$changed" | awk -F= '$2 == "true" && $1 != "core" { printf "%s\"%s\"", (n++ ? "," : ""), $1 }')
               pkgs="[$pkgs]"
               publish=false
               ;;
@@ -134,6 +135,10 @@ jobs:
         uses: twilio/sdk-actions/artifactory-oidc@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
         with:
           ecosystem: python
+      # uv sync compiles the Rust core into the Python SDK (maturin).
+      - name: Set up Rust
+        if: matrix.package == 'python'
+        uses: ./.github/actions/setup-rust
       - uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5
         with:
           version: "0.9.26"
@@ -191,6 +196,9 @@ jobs:
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
         with:
           node-version: "22.13"
+      # npm ci builds the Rust core addon (the prepare script runs napi build).
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
       - run: npm ci
       # @shipgirl/typedoc-plugin-versions writes this release into
       # docs/<version>/ and regenerates the version dropdown. keep_files keeps

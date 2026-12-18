@@ -26,6 +26,8 @@ export default defineConfig({
     'pino',
     'zod',
     '@segment/analytics-node',
+    // The Rust core addon (package.json `imports`), loaded at runtime.
+    '#native',
   ],
   esbuildOptions(options) {
     options.alias = {

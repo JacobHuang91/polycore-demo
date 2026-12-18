@@ -1,0 +1,18 @@
+[package]
+name = "tac-core"
+description = "Language-independent logic shared by the TAC SDKs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dev-dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Each binding runs the same fixtures (core/tests/fixtures); this is Rust's run.
+[[test]]
+name = "utils_redaction"
+path = "../../tests/rust/utils_redaction.rs"

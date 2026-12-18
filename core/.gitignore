@@ -1,0 +1,8 @@
+target/
+python/.venv/
+**/__pycache__/
+**/.pytest_cache/
+*.so
+*.pyd
+*.node
+node_modules/

@@ -7,6 +7,11 @@ name: Release twilio-agent-connect
 # The publish job stays in this file: PyPI trusted publishing doesn't accept a
 # reusable workflow, and the trusted publisher on PyPI names this file.
 #
+# The Rust core in core/ is compiled into the package: maturin builds one abi3
+# wheel (Python 3.10+) for each of the 7 platforms, plus an sdist. Each wheel is
+# installed and tested on its own platform, and nothing is published unless
+# all 7 pass.
+#
 # Outside the twilio org (a rehearsal in a personal fork), everything runs
 # except the upload, which is replaced by a dry run.
 
@@ -40,6 +45,7 @@ jobs:
         uses: twilio/sdk-actions/artifactory-oidc@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
         with:
           ecosystem: python
+      - uses: ./.github/actions/setup-rust
       - uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5
         with:
           version: "0.9.26"
@@ -51,10 +57,94 @@ jobs:
       - run: uv run ruff format --check .
       - run: MYPYPATH=src uv run mypy src/tac getting_started
       - run: uv run pytest
+      - run: uv run pytest ../core/tests/python -p no:cacheprovider --no-cov
+
+  wheels:
+    name: Wheel - ${{ matrix.target }}
+    needs: [test]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-gnu, runner: ubuntu-latest, manylinux: "2_17" }
+          - { target: aarch64-unknown-linux-gnu, runner: ubuntu-24.04-arm, manylinux: "2_17" }
+          - { target: x86_64-unknown-linux-musl, runner: ubuntu-latest, manylinux: musllinux_1_2 }
+          - { target: aarch64-unknown-linux-musl, runner: ubuntu-24.04-arm, manylinux: musllinux_1_2 }
+          - { target: aarch64-apple-darwin, runner: macos-latest }
+          - { target: x86_64-apple-darwin, runner: macos-15-intel }
+          - { target: x86_64-pc-windows-msvc, runner: windows-latest }
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.10"
+      - uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5
+        with:
+          version: "0.9.26"
+      - name: Build the wheel
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: python
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux || 'auto' }}
+          args: --release --out dist
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: wheel-${{ matrix.target }}
+          path: python/dist/*.whl
+          if-no-files-found: error
+
+      # Install the wheel on the platform it was built for, then run the core
+      # fixtures through it, on the oldest and newest Python (it is abi3).
+      - name: Test the wheel (Python 3.10 and 3.14)
+        if: ${{ !contains(matrix.target, 'musl') }}
+        shell: bash
+        run: |
+          for py in 3.10 3.14; do
+            uvx --python "$py" --from pytest --with "$(ls python/dist/*.whl)" \
+              pytest core/tests/python -p no:cacheprovider -q
+          done
+      - name: Test the wheel on musl (Alpine, Python 3.10 and 3.14)
+        if: contains(matrix.target, 'musl')
+        run: |
+          for py in 3.10 3.14; do
+            docker run --rm -v "$PWD:/w" -w /w "python:${py}-alpine" sh -c \
+              'pip install -q python/dist/*.whl pytest && python -m pytest core/tests/python -p no:cacheprovider -q'
+          done
+
+  sdist:
+    name: Source distribution
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - name: Build the sdist
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          working-directory: python
+          command: sdist
+          args: --out dist
+      # The sdist carries the core's sources, so it must build on its own.
+      - uses: ./.github/actions/setup-rust
+      - uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5
+        with:
+          version: "0.9.26"
+      - name: Build a wheel from the sdist and test it
+        run: |
+          pip wheel --no-deps -w sdist-wheel python/dist/*.tar.gz
+          uvx --python 3.10 --from pytest --with "$(ls sdist-wheel/*.whl)" \
+            pytest core/tests/python -p no:cacheprovider -q
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sdist
+          path: python/dist/*.tar.gz
+          if-no-files-found: error
 
   deploy:
     name: Publish to PyPI
-    needs: [test]
+    needs: [test, wheels, sdist]
     runs-on: ${{ github.repository_owner == 'twilio' && 'ubuntu-x64' || 'ubuntu-latest' }}
     environment: pypi
     permissions:
@@ -79,8 +169,15 @@ jobs:
           python-version: "3.12"
       - name: Validate tag format and version match
         run: "${GITHUB_WORKSPACE}/.github/scripts/check-release-tag.sh twilio-agent-connect-python python"
-      - name: Build package
-        run: uv build
+      - name: Collect the 7 wheels and the sdist
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          path: python/dist
+          merge-multiple: true
+      - name: Check there are 7 wheels and one sdist
+        run: |
+          ls -l dist/
+          [ "$(ls dist/*.whl | wc -l)" -eq 7 ] && [ "$(ls dist/*.tar.gz | wc -l)" -eq 1 ]
       - name: Publish to PyPI
         if: github.repository_owner == 'twilio'
         uses: pypa/gh-action-pypi-publish@cef221092ed1bacb1cc03d23a2d87d1d172e277b # v1.14.0

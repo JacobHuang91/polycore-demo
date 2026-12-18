@@ -36,8 +36,9 @@ describe('PII masking', () => {
     });
 
     it('should handle boundary lengths', () => {
+      // The Rust core masks 7 characters or more (the Python SDK's rule).
       expect(maskPhone('+12345')).toBe('***');
-      expect(maskPhone('+123456')).toBe('***');
+      expect(maskPhone('+123456')).toBe('+1***3456');
       expect(maskPhone('+1234567')).toBe('+1***4567');
       expect(maskPhone('+12345678')).toBe('+1***5678');
     });
@@ -75,7 +76,8 @@ describe('PII masking', () => {
     });
 
     it('should mask unknown format', () => {
-      expect(maskAddress('some-identity')).toBe('s***');
+      // Masked like a phone number: first 2 and last 4 characters kept.
+      expect(maskAddress('some-identity')).toBe('so***tity');
     });
 
     it('should return *** for empty string', () => {

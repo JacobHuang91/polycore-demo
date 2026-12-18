@@ -78,6 +78,15 @@ examples = [
 
 [tool.uv]
 default-groups = ["dev", "examples"]
+# The package includes the Rust core (tac._tac_core), built from ../core. Rebuild
+# the editable install when any of it changes, not only this file.
+cache-keys = [
+    { file = "pyproject.toml" },
+    { file = "../core/Cargo.toml" },
+    { file = "../core/Cargo.lock" },
+    { file = "../core/**/*.rs" },
+    { file = "../core/**/Cargo.toml" },
+]
 
 [tool.uv.workspace]
 members = ["tac"]
@@ -86,22 +95,18 @@ members = ["tac"]
 tac = { workspace = true }
 
 [build-system]
-# hatchling>=1.30 defaults to Metadata-Version 2.5, which the org-allowlisted
-# pypa/gh-action-pypi-publish pin (v1.14.0) can't validate yet. Cap below that
-# until a newer, allowlisted publish action pin is available.
-requires = ["hatchling<1.30"]
-build-backend = "hatchling.build"
+# maturin builds the wheel with the Rust core (core/crates/tac-core-py) inside
+# as tac._tac_core, so wheels are per platform (abi3: one per platform covers
+# Python 3.10+). Building from source needs a Rust toolchain.
+requires = ["maturin>=1.9,<2"]
+build-backend = "maturin"
 
-[tool.hatch.build.targets.wheel]
-packages = ["src/tac"]
-
-[tool.hatch.build.targets.sdist]
-include = [
-    "/src",
-    "/README.md",
-    "/LICENSE",
-    "/pyproject.toml",
-]
+[tool.maturin]
+python-source = "src"
+module-name = "tac._tac_core"
+manifest-path = "../core/crates/tac-core-py/Cargo.toml"
+profile = "release"
+include = [{ path = "LICENSE", format = "sdist" }]
 
 [tool.ruff]
 line-length = 100

@@ -13,12 +13,24 @@
       "default": "./dist/index.js"
     }
   },
+  "imports": {
+    "#native": {
+      "types": "./native/index.d.ts",
+      "default": "./native/index.js"
+    }
+  },
   "files": [
-    "dist"
+    "dist",
+    "native/index.js",
+    "native/index.d.ts",
+    "native/binding.d.cts",
+    "native/*.node"
   ],
   "scripts": {
+    "build:native": "napi build --platform --release --manifest-path ../core/crates/tac-core-node/Cargo.toml --output-dir native --no-js --dts binding.d.cts",
     "build": "tsup",
     "clean": "rimraf dist packages/*/dist",
+    "prepare": "npm run build:native",
     "test": "vitest --run",
     "test:watch": "vitest",
     "e2e": "vitest run --config e2e/vitest.config.ts",
@@ -35,7 +47,8 @@
     "example:getting-started": "tsx watch --tsconfig getting_started/examples/tsconfig.json getting_started/examples/partners/openai-chat-completions.ts | pino-pretty",
     "example:chat": "tsx watch --tsconfig getting_started/examples/tsconfig.json getting_started/examples/features/chat/app.ts | pino-pretty",
     "example:overview": "tsx watch --tsconfig getting_started/examples/tsconfig.json getting_started/examples/overview.ts | pino-pretty",
-    "example:multi-tenant": "tsx watch --tsconfig getting_started/examples/tsconfig.json getting_started/examples/features/multi-tenant/app.ts | pino-pretty"
+    "example:multi-tenant": "tsx watch --tsconfig getting_started/examples/tsconfig.json getting_started/examples/features/multi-tenant/app.ts | pino-pretty",
+    "pretest": "npm run build:native"
   },
   "keywords": [
     "twilio",
@@ -53,6 +66,7 @@
   "devDependencies": {
     "@eslint/js": "^9.0.0",
     "@fastify/static": "^10.1.12",
+    "@napi-rs/cli": "3.12.0",
     "@openai/agents": "^0.23.2",
     "@shipgirl/typedoc-plugin-versions": "^0.3.2",
     "@types/node": "^22.0.0",
@@ -104,5 +118,17 @@
     "typedoc": {
       "minimatch": "^11.0.8"
     }
+  },
+  "napi": {
+    "binaryName": "tac-core",
+    "targets": [
+      "x86_64-unknown-linux-gnu",
+      "aarch64-unknown-linux-gnu",
+      "x86_64-unknown-linux-musl",
+      "aarch64-unknown-linux-musl",
+      "aarch64-apple-darwin",
+      "x86_64-apple-darwin",
+      "x86_64-pc-windows-msvc"
+    ]
   }
 }
