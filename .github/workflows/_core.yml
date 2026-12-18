@@ -78,10 +78,20 @@ jobs:
       - name: Node - install
         working-directory: core/node
         run: npm ci --no-audit --no-fund
+      # On Windows, @napi-rs/cli 3.12's artifact-lock cleanup loops forever
+      # ("Failed to clean up filesystem reconciliation metadata"), so the addon
+      # is built with cargo and copied to the name index.js loads.
       - name: Node - build
         working-directory: core/node
+        env:
+          IS_WINDOWS: ${{ runner.os == 'Windows' }}
         run: |
-          npm run build
+          if [ "$IS_WINDOWS" = true ]; then
+            cargo build --release --locked -p tac-core-node
+            cp ../target/release/tac_core_node.dll tac-core.win32-x64-msvc.node
+          else
+            npm run build
+          fi
           ls -l *.node
       - name: Node - test
         working-directory: core/node
