@@ -1,9 +1,14 @@
 [
   {
-    "version": "2.7.0-docs.2",
-    "title": "2.7.0-docs.2",
+    "version": "2.7.1-rc.1",
+    "title": "2.7.1-rc.1",
     "aliases": [
       "latest"
     ]
+  },
+  {
+    "version": "2.7.0-docs.2",
+    "title": "2.7.0-docs.2",
+    "aliases": []
   }
 ]
