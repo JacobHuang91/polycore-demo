@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import json
 from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel
-from twilio.twiml.voice_response import VoiceResponse
 
+from tac import _tac_core as _core  # Rust core, compiled into this package
 from tac.channels.voice.twiml import TwiMLBuilderBase
 from tac.models.voice import VoiceTwiMLOptionsConversationRelay
 from tac.tools.handoff import studio_voice_handoff_url
@@ -14,41 +15,11 @@ from tac.tools.handoff import studio_voice_handoff_url
 if TYPE_CHECKING:
     from tac.channels.voice.conversation_relay.config import ConversationRelayProviderConfig
 
-# Fields on VoiceTwiMLOptionsConversationRelay that map to <ConversationRelay> attributes
-# and are emitted via the snake_case → camelCase conversion done by twilio's SDK.
-# Must stay in sync with VoiceTwiMLOptionsConversationRelay's field declarations —
-# see _verify_attrs_in_sync.
-_OPTIONAL_RELAY_ATTRS = (
-    "welcome_greeting",
-    "welcome_greeting_interruptible",
-    "conversation_configuration",
-    "conversation_id",
-    # language / TTS / STT
-    "language",
-    "tts_language",
-    "transcription_language",
-    "voice",
-    "tts_provider",
-    "transcription_provider",
-    "speech_model",
-    "elevenlabs_text_normalization",
-    # turn detection / interruption
-    "eot_threshold",
-    "partial_prompts",
-    "deepgram_smart_format",
-    "speech_timeout",
-    "interruptible",
-    "interrupt_sensitivity",
-    "report_input_during_agent_speech",
-    "ignore_backchannel",
-    "preemptible",
-    "dtmf_detection",
-    # hints / events / debug / intelligence
-    "hints",
-    "events",
-    "debug",
-    "intelligence_service",
-)
+# Fields on VoiceTwiMLOptionsConversationRelay that the core emits as
+# <ConversationRelay> attributes (snake_case → camelCase). Must stay in sync
+# with VoiceTwiMLOptionsConversationRelay's field declarations — see
+# _verify_attrs_in_sync.
+_OPTIONAL_RELAY_ATTRS: tuple[str, ...] = tuple(_core.CONVERSATION_RELAY_ATTRS)
 
 # Fields on VoiceTwiMLOptionsConversationRelay that this module handles specially (not via the
 # generic _OPTIONAL_RELAY_ATTRS loop) — the websocket_url (emitted as the
@@ -139,74 +110,23 @@ def generate_twiml(
     elif isinstance(options, dict):
         options = VoiceTwiMLOptionsConversationRelay(**options)
 
-    # Positional arg wins when both are set; fall back to options.websocket_url.
-    # (VoiceTwiMLOptionsConversationRelay rejects an empty options.websocket_url, but
-    # the positional arg bypasses that pydantic validation entirely, so it still
-    # needs its own whitespace check below.)
-    resolved_websocket_url = websocket_url if websocket_url is not None else options.websocket_url
-    if not resolved_websocket_url or not resolved_websocket_url.strip():
-        raise ValueError(
-            "generate_twiml requires a WebSocket URL — pass it positionally or "
-            "set options.websocket_url."
-        )
+    # The core (tac_core::channels::voice::conversation_relay::twiml) resolves
+    # the URL (positional wins over options.websocket_url) and writes the XML.
+    return _core.conversation_relay_twiml(websocket_url, _options_json(options))
 
-    response = VoiceResponse()
 
-    # Create Connect verb with optional action
-    connect_kwargs: dict[str, str] = {}
-    if options.action_url:
-        connect_kwargs["action"] = options.action_url
-    connect = response.connect(**connect_kwargs)
-
-    # Build ConversationRelay kwargs. The twilio SDK converts snake_case to
-    # camelCase automatically, and serializes bool/str as TwiML attribute values.
-    relay_kwargs: dict[str, Any] = {"url": resolved_websocket_url}
-    for attr in _OPTIONAL_RELAY_ATTRS:
-        value = getattr(options, attr)
-        if value is None:
-            continue
-        # ConversationRelay applies the configuration's grouping rules and
-        # ignores conversation_id when both are present.
-        if attr == "conversation_configuration" and options.conversation_id:
-            continue
-        if attr == "conversation_id" and not value:
-            continue
-        # Twilio accepts True/False on `interruptible` for backward-compat
-        # but the documented enum is none|dtmf|speech|any. Normalize so we
-        # emit canonical values regardless of Twilio SDK's bool serialization.
-        if attr == "interruptible" and isinstance(value, bool):
-            value = "any" if value else "none"
-        relay_kwargs[attr] = value
-
-    # VoiceTwiMLOptionsConversationRelay's validator already rejects extra keys that shadow
-    # typed fields, so we can pass everything through here as-is.
-    if options.extra:
-        relay_kwargs.update(options.extra)
-
-    relay = connect.conversation_relay(**relay_kwargs)
-
-    # Emit <Language> children, if any
-    if options.languages:
-        for lang in options.languages:
-            lang_kwargs: dict[str, Any] = {"code": lang.code}
-            for attr in ("voice", "tts_provider", "transcription_provider", "speech_model"):
-                value = getattr(lang, attr)
-                if value is not None:
-                    lang_kwargs[attr] = value
-            relay.language(**lang_kwargs)
-
-    # Add custom parameters as <Parameter> children
-    if options.custom_parameters:
-        params_dict: dict[str, Any] = (
-            options.custom_parameters.model_dump(by_alias=True, exclude_none=True)
-            if isinstance(options.custom_parameters, BaseModel)
-            else options.custom_parameters
-        )
-        for name, value in params_dict.items():
-            if value is not None:
-                relay.parameter(name=name, value=str(value))
-
-    return str(response)
+def _options_json(options: VoiceTwiMLOptionsConversationRelay) -> str:
+    """The options as the core reads them: JSON with this model's field names.
+    ``custom_parameters`` keeps its aliases and its None values (skipped by the
+    core), as the TwiML did before."""
+    data = options.model_dump(exclude_none=True, exclude={"custom_parameters"})
+    params = options.custom_parameters
+    if isinstance(params, BaseModel):
+        data["custom_parameters"] = params.model_dump(by_alias=True, exclude_none=True)
+    elif params is not None:
+        data["custom_parameters"] = params
+    # default=str: a value JSON can't hold is written the way str() writes it.
+    return json.dumps(data, default=str)
 
 
 DEFAULT_WELCOME_GREETING = "Hello! How can I assist you today?"

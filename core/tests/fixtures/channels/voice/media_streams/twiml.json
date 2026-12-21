@@ -1,0 +1,67 @@
+[
+  {
+    "name": "defaults",
+    "websocket_url": "wss://h/ms",
+    "options": null,
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><Stream url=\"wss://h/ms\" /></Connect></Response>"
+  },
+  {
+    "name": "url from options",
+    "websocket_url": null,
+    "options": {
+      "websocket_url": "wss://h/opt"
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><Stream url=\"wss://h/opt\" /></Connect></Response>"
+  },
+  {
+    "name": "no url",
+    "websocket_url": null,
+    "options": null,
+    "error": "generate_twiml requires a WebSocket URL — pass it positionally or set options.websocket_url."
+  },
+  {
+    "name": "whitespace url",
+    "websocket_url": " ",
+    "options": null,
+    "error": "generate_twiml requires a WebSocket URL — pass it positionally or set options.websocket_url."
+  },
+  {
+    "name": "every option",
+    "websocket_url": "wss://h/ms",
+    "options": {
+      "action_url": "https://h/act",
+      "action_method": "GET",
+      "name": "stream-1",
+      "status_callback": "https://h/status?x=1&y=2",
+      "status_callback_method": "POST"
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect action=\"https://h/act\" method=\"GET\"><Stream name=\"stream-1\" statusCallback=\"https://h/status?x=1&amp;y=2\" statusCallbackMethod=\"POST\" url=\"wss://h/ms\" /></Connect></Response>"
+  },
+  {
+    "name": "empty options are left out",
+    "websocket_url": "wss://h/ms",
+    "options": {
+      "action_url": "",
+      "name": "",
+      "status_callback": ""
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><Stream url=\"wss://h/ms\" /></Connect></Response>"
+  },
+  {
+    "name": "custom parameters",
+    "websocket_url": "wss://h/ms",
+    "options": {
+      "custom_parameters": {
+        "b": true,
+        "a": 1,
+        "f": 0.5,
+        "s": "x\ny",
+        "n": null,
+        "d": {
+          "k": 1
+        }
+      }
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><Stream url=\"wss://h/ms\"><Parameter name=\"b\" value=\"True\" /><Parameter name=\"a\" value=\"1\" /><Parameter name=\"f\" value=\"0.5\" /><Parameter name=\"s\" value=\"x&#10;y\" /><Parameter name=\"d\" value=\"{'k': 1}\" /></Stream></Connect></Response>"
+  }
+]

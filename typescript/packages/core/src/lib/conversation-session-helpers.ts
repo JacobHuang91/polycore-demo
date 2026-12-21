@@ -1,28 +1,14 @@
+import { profilePrompt } from '#native';
 import { ConversationSession } from '../types/conversation';
 
-function formatTraitValue(value: unknown): string {
-  // For primitives (string, number, boolean, bigint), return as-is for readability
-  if (
-    typeof value === 'string' ||
-    typeof value === 'number' ||
-    typeof value === 'boolean' ||
-    typeof value === 'bigint'
-  ) {
-    return String(value);
-  }
-  // For objects and arrays, use JSON.stringify with bigint replacer
-  try {
-    return (
-      JSON.stringify(value, (_key, replacerValue: unknown) => {
-        if (typeof replacerValue === 'bigint') {
-          return String(replacerValue);
-        }
-        return replacerValue;
-      }) ?? String(value)
-    );
-  } catch {
-    return String(value);
-  }
+/**
+ * `JSON.stringify` replacer for input sent to the Rust core: a bigint, which
+ * JSON can't hold, goes as its decimal string.
+ *
+ * @internal
+ */
+export function coreJsonReplacer(_key: string, value: unknown): unknown {
+  return typeof value === 'bigint' ? String(value) : value;
 }
 
 /**
@@ -46,36 +32,14 @@ export function buildProfilePrompt(
   if (!context.profile || !context.profile.traits) {
     return null;
   }
-
-  let filteredTraits: Record<string, unknown>;
-
-  if (traitGroups !== undefined) {
-    if (traitGroups.length === 0) {
-      return null;
-    }
-
-    filteredTraits = Object.fromEntries(
-      Object.entries(context.profile.traits).filter(
-        ([key, value]) => traitGroups.includes(key) && value != null
-      )
-    );
-  } else {
-    filteredTraits = Object.fromEntries(
-      Object.entries(context.profile.traits).filter(([, value]) => value != null)
-    );
-  }
-
-  if (Object.keys(filteredTraits).length === 0) {
-    return null;
-  }
-
-  const lines = ['## Customer Profile', 'Information about this customer:'];
-
-  for (const [key, value] of Object.entries(filteredTraits)) {
-    lines.push(`- ${key}: ${formatTraitValue(value)}`);
-  }
-
-  return lines.join('\n');
+  // Written by the Rust core (tac_core::adapters::prompt_builder), the same
+  // code the Python SDK runs.
+  return profilePrompt(
+    JSON.stringify(
+      { profile_traits: context.profile.traits, trait_groups: traitGroups ?? null },
+      coreJsonReplacer
+    )
+  );
 }
 
 /**

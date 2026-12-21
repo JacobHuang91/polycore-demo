@@ -5,10 +5,10 @@ See https://www.twilio.com/docs/voice/twiml/stream for the ``<Stream>`` verb.
 
 from __future__ import annotations
 
+import json
 from typing import Any
 
-from twilio.twiml.voice_response import Connect, VoiceResponse
-
+from tac import _tac_core as _core  # Rust core, compiled into this package
 from tac.channels.voice.media_streams.config import MediaStreamsProviderConfig
 from tac.channels.voice.twiml import TwiMLBuilderBase
 from tac.models.voice import VoiceTwiMLOptionsMediaStreams
@@ -41,38 +41,12 @@ def generate_twiml(
     elif isinstance(options, dict):
         options = VoiceTwiMLOptionsMediaStreams(**options)
 
-    resolved_websocket_url = websocket_url if websocket_url is not None else options.websocket_url
-    if not resolved_websocket_url or not resolved_websocket_url.strip():
-        raise ValueError(
-            "generate_twiml requires a WebSocket URL — pass it positionally or "
-            "set options.websocket_url."
-        )
-
-    response = VoiceResponse()
-
-    connect_kwargs: dict[str, str] = {}
-    if options.action_url:
-        connect_kwargs["action"] = options.action_url
-    if options.action_method:
-        connect_kwargs["method"] = options.action_method
-    connect = Connect(**connect_kwargs)
-
-    stream_kwargs: dict[str, Any] = {"url": resolved_websocket_url}
-    if options.name:
-        stream_kwargs["name"] = options.name
-    if options.status_callback:
-        stream_kwargs["status_callback"] = options.status_callback
-    if options.status_callback_method:
-        stream_kwargs["status_callback_method"] = options.status_callback_method
-    stream = connect.stream(**stream_kwargs)
-
-    if options.custom_parameters:
-        for name, value in options.custom_parameters.items():
-            if value is not None:
-                stream.parameter(name=name, value=str(value))
-
-    response.append(connect)
-    return str(response)
+    # The core (tac_core::channels::voice::media_streams::twiml) resolves the
+    # URL (positional wins over options.websocket_url) and writes the XML.
+    data = options.model_dump(exclude_none=True, exclude={"custom_parameters"})
+    if options.custom_parameters is not None:
+        data["custom_parameters"] = options.custom_parameters
+    return _core.media_streams_twiml(websocket_url, json.dumps(data, default=str))
 
 
 class TwiMLBuilderMediaStreams(TwiMLBuilderBase):

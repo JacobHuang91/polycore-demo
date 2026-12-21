@@ -296,7 +296,7 @@ describe('TACServer Webhook Validation', () => {
       );
     });
 
-    it('should default to https:// when X-Forwarded-Proto is absent', async () => {
+    it('should use the request scheme when X-Forwarded-Proto is absent', async () => {
       mockValidateRequest.mockReturnValue(true);
 
       server = new TACServer(tac, {
@@ -318,7 +318,7 @@ describe('TACServer Webhook Validation', () => {
       expect(mockValidateRequest).toHaveBeenCalledWith(
         expect.any(String),
         expect.any(String),
-        expect.stringMatching(/^https:\/\//),
+        `http://localhost:${currentPort}/webhook`,
         expect.any(Object)
       );
     });

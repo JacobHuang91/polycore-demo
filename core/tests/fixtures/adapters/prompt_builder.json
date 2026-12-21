@@ -1,0 +1,337 @@
+[
+  {
+    "name": "nothing",
+    "fn": "build",
+    "input": {},
+    "expected": null
+  },
+  {
+    "name": "memory only",
+    "fn": "build",
+    "input": {
+      "memory": {
+        "observations": [
+          "Prefers email",
+          "Allergic to peanuts"
+        ],
+        "summaries": [
+          "Asked about billing on 2024-01-15"
+        ],
+        "communications": [
+          {
+            "author_type": "CUSTOMER",
+            "text": "Hi, I need help"
+          },
+          {
+            "author_type": "AI_AGENT",
+            "text": "Sure, what with?"
+          },
+          {
+            "author_type": null,
+            "text": "no author"
+          },
+          {
+            "author_type": "CUSTOMER",
+            "text": ""
+          },
+          {
+            "author_type": "CUSTOMER",
+            "text": null
+          },
+          {
+            "author_type": "CUSTOMER",
+            "text": "   "
+          }
+        ]
+      }
+    },
+    "expected": "# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Key Observations\nImportant notes about the customer from previous interactions:\n- Prefers email\n- Allergic to peanuts\n\n## Past Conversation Summaries\nSummaries of previous conversations with this customer:\n- Asked about billing on 2024-01-15\n\n## Recent Message History\nRecent messages exchanged with this customer:\nUser: Hi, I need help\nAssistant: Sure, what with?\nAssistant: no author\nUser: \nUser: \nUser:    "
+  },
+  {
+    "name": "profile only",
+    "fn": "build",
+    "input": {
+      "profile_traits": {
+        "Contact": {
+          "name": "Ana",
+          "email": "ana@example.com",
+          "vip": true
+        },
+        "Preferences": {
+          "language": "es"
+        },
+        "Score": 4.0,
+        "Flag": false,
+        "Empty": null,
+        "Plain": "text"
+      }
+    },
+    "expected": "# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Customer Profile\nInformation about this customer:\n- Contact: {'name': 'Ana', 'email': 'ana@example.com', 'vip': True}\n- Preferences: {'language': 'es'}\n- Score: 4.0\n- Flag: False\n- Plain: text"
+  },
+  {
+    "name": "profile and memory",
+    "fn": "build",
+    "input": {
+      "profile_traits": {
+        "Contact": {
+          "name": "Ana",
+          "email": "ana@example.com",
+          "vip": true
+        },
+        "Preferences": {
+          "language": "es"
+        },
+        "Score": 4.0,
+        "Flag": false,
+        "Empty": null,
+        "Plain": "text"
+      },
+      "memory": {
+        "observations": [
+          "Prefers email",
+          "Allergic to peanuts"
+        ],
+        "summaries": [
+          "Asked about billing on 2024-01-15"
+        ],
+        "communications": [
+          {
+            "author_type": "CUSTOMER",
+            "text": "Hi, I need help"
+          },
+          {
+            "author_type": "AI_AGENT",
+            "text": "Sure, what with?"
+          },
+          {
+            "author_type": null,
+            "text": "no author"
+          },
+          {
+            "author_type": "CUSTOMER",
+            "text": ""
+          },
+          {
+            "author_type": "CUSTOMER",
+            "text": null
+          },
+          {
+            "author_type": "CUSTOMER",
+            "text": "   "
+          }
+        ]
+      }
+    },
+    "expected": "# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Customer Profile\nInformation about this customer:\n- Contact: {'name': 'Ana', 'email': 'ana@example.com', 'vip': True}\n- Preferences: {'language': 'es'}\n- Score: 4.0\n- Flag: False\n- Plain: text\n\n## Key Observations\nImportant notes about the customer from previous interactions:\n- Prefers email\n- Allergic to peanuts\n\n## Past Conversation Summaries\nSummaries of previous conversations with this customer:\n- Asked about billing on 2024-01-15\n\n## Recent Message History\nRecent messages exchanged with this customer:\nUser: Hi, I need help\nAssistant: Sure, what with?\nAssistant: no author\nUser: \nUser: \nUser:    "
+  },
+  {
+    "name": "trait filter",
+    "fn": "build",
+    "input": {
+      "profile_traits": {
+        "Contact": {
+          "name": "Ana",
+          "email": "ana@example.com",
+          "vip": true
+        },
+        "Preferences": {
+          "language": "es"
+        },
+        "Score": 4.0,
+        "Flag": false,
+        "Empty": null,
+        "Plain": "text"
+      },
+      "trait_groups": [
+        "Preferences",
+        "Missing"
+      ]
+    },
+    "expected": "# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Customer Profile\nInformation about this customer:\n- Preferences: {'language': 'es'}"
+  },
+  {
+    "name": "empty trait filter",
+    "fn": "build",
+    "input": {
+      "profile_traits": {
+        "Contact": {
+          "name": "Ana",
+          "email": "ana@example.com",
+          "vip": true
+        },
+        "Preferences": {
+          "language": "es"
+        },
+        "Score": 4.0,
+        "Flag": false,
+        "Empty": null,
+        "Plain": "text"
+      },
+      "trait_groups": []
+    },
+    "expected": null
+  },
+  {
+    "name": "filter matches nothing",
+    "fn": "build",
+    "input": {
+      "profile_traits": {
+        "Contact": {
+          "name": "Ana",
+          "email": "ana@example.com",
+          "vip": true
+        },
+        "Preferences": {
+          "language": "es"
+        },
+        "Score": 4.0,
+        "Flag": false,
+        "Empty": null,
+        "Plain": "text"
+      },
+      "trait_groups": [
+        "Missing"
+      ]
+    },
+    "expected": null
+  },
+  {
+    "name": "empty profile",
+    "fn": "build",
+    "input": {
+      "profile_traits": {}
+    },
+    "expected": null
+  },
+  {
+    "name": "profile with only null traits",
+    "fn": "build",
+    "input": {
+      "profile_traits": {
+        "A": null
+      }
+    },
+    "expected": null
+  },
+  {
+    "name": "empty memory",
+    "fn": "build",
+    "input": {
+      "memory": {}
+    },
+    "expected": null
+  },
+  {
+    "name": "observations only",
+    "fn": "build",
+    "input": {
+      "memory": {
+        "observations": [
+          "One"
+        ]
+      }
+    },
+    "expected": "# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Key Observations\nImportant notes about the customer from previous interactions:\n- One"
+  },
+  {
+    "name": "communications only",
+    "fn": "build",
+    "input": {
+      "memory": {
+        "communications": [
+          {
+            "author_type": "CUSTOMER",
+            "text": "x"
+          }
+        ]
+      }
+    },
+    "expected": "# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Recent Message History\nRecent messages exchanged with this customer:\nUser: x"
+  },
+  {
+    "name": "no profile, memory",
+    "fn": "build",
+    "input": {
+      "profile_traits": null,
+      "memory": {
+        "summaries": [
+          "S"
+        ]
+      }
+    },
+    "expected": "# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Past Conversation Summaries\nSummaries of previous conversations with this customer:\n- S"
+  },
+  {
+    "name": "compose both",
+    "fn": "compose",
+    "system_prompt": "You are helpful.",
+    "input": {
+      "memory": {
+        "observations": [
+          "One"
+        ]
+      }
+    },
+    "expected": "You are helpful.\n\n# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Key Observations\nImportant notes about the customer from previous interactions:\n- One"
+  },
+  {
+    "name": "compose system only",
+    "fn": "compose",
+    "system_prompt": "You are helpful.",
+    "input": {},
+    "expected": "You are helpful."
+  },
+  {
+    "name": "compose memory only",
+    "fn": "compose",
+    "system_prompt": null,
+    "input": {
+      "memory": {
+        "observations": [
+          "One"
+        ]
+      }
+    },
+    "expected": "# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Key Observations\nImportant notes about the customer from previous interactions:\n- One"
+  },
+  {
+    "name": "compose empty system",
+    "fn": "compose",
+    "system_prompt": "",
+    "input": {
+      "memory": {
+        "observations": [
+          "One"
+        ]
+      }
+    },
+    "expected": "# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Key Observations\nImportant notes about the customer from previous interactions:\n- One"
+  },
+  {
+    "name": "compose whitespace system",
+    "fn": "compose",
+    "system_prompt": "  ",
+    "input": {
+      "memory": {
+        "observations": [
+          "One"
+        ]
+      }
+    },
+    "expected": "  \n\n# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Key Observations\nImportant notes about the customer from previous interactions:\n- One"
+  },
+  {
+    "name": "compose padded system",
+    "fn": "compose",
+    "system_prompt": "  Be brief.  ",
+    "input": {},
+    "expected": "  Be brief.  "
+  },
+  {
+    "name": "compose nothing",
+    "fn": "compose",
+    "system_prompt": null,
+    "input": {},
+    "expected": ""
+  }
+]

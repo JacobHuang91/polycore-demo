@@ -8,11 +8,32 @@ license.workspace = true
 repository.workspace = true
 publish = false
 
-[dev-dependencies]
+[dependencies]
+# Inputs cross the language boundary as JSON; preserve_order keeps dict order
+# (custom parameters, extra attributes, profile traits) as each SDK built it.
 serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+
+[dev-dependencies]
 serde_json = "1"
 
-# Each binding runs the same fixtures (core/tests/fixtures); this is Rust's run.
+# Each binding runs the same fixtures (core/tests/fixtures); these are Rust's runs.
 [[test]]
 name = "utils_redaction"
 path = "../../tests/rust/utils_redaction.rs"
+
+[[test]]
+name = "channels_voice_twiml"
+path = "../../tests/rust/channels_voice_twiml.rs"
+
+[[test]]
+name = "adapters_prompt_builder"
+path = "../../tests/rust/adapters_prompt_builder.rs"
+
+[[test]]
+name = "channels_senders"
+path = "../../tests/rust/channels_senders.rs"
+
+[[test]]
+name = "server_signature_validation"
+path = "../../tests/rust/server_signature_validation.rs"

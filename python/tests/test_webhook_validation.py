@@ -10,7 +10,6 @@ from twilio.request_validator import RequestValidator
 from tac.server.signature_validation import (
     _build_url,
     _build_websocket_url_and_params,
-    _http_scheme_to_ws,
     _WebSocketRefused,
     build_http_signature_dependency,
     build_websocket_signature_dependency,
@@ -31,6 +30,12 @@ class TestValidateTwilioWebhook:
         signature = validator.compute_signature(url, body)
 
         request = MagicMock()
+
+        # The core reads every part up front; real requests always have them.
+
+        request.url.scheme = "http"
+
+        request.url.netloc = "localhost:8000"
         request.headers = {
             "X-Twilio-Signature": signature,
             "X-Forwarded-Proto": "https",
@@ -47,6 +52,12 @@ class TestValidateTwilioWebhook:
         body = {"From": "+15551234567", "Body": "Hello"}
 
         request = MagicMock()
+
+        # The core reads every part up front; real requests always have them.
+
+        request.url.scheme = "http"
+
+        request.url.netloc = "localhost:8000"
         request.headers = {
             "X-Twilio-Signature": "invalid_signature",
             "X-Forwarded-Proto": "https",
@@ -63,6 +74,10 @@ class TestValidateTwilioWebhook:
         body = {"From": "+15551234567", "Body": "Hello"}
 
         request = MagicMock()
+
+        # The core reads every part up front; real requests always have them.
+
+        request.url.netloc = "localhost:8000"
         request.headers = {}
         request.url.path = "/webhook"
         request.url.query = ""
@@ -85,6 +100,12 @@ class TestValidateTwilioWebhook:
         signature = validator.compute_signature(url, {})
 
         request = MagicMock()
+
+        # The core reads every part up front; real requests always have them.
+
+        request.url.scheme = "http"
+
+        request.url.netloc = "localhost:8000"
         request.headers = {
             "X-Twilio-Signature": signature,
             "X-Forwarded-Proto": "https",
@@ -111,6 +132,12 @@ class TestValidateTwilioWebhook:
         signature = validator.compute_signature(url, {})
 
         request = MagicMock()
+
+        # The core reads every part up front; real requests always have them.
+
+        request.url.scheme = "http"
+
+        request.url.netloc = "localhost:8000"
         request.headers = {
             "X-Twilio-Signature": signature,
             "X-Forwarded-Proto": "https",
@@ -131,6 +158,12 @@ class TestValidateTwilioWebhook:
         signature = validator.compute_signature(url, {})
 
         request = MagicMock()
+
+        # The core reads every part up front; real requests always have them.
+
+        request.url.scheme = "http"
+
+        request.url.netloc = "localhost:8000"
         request.headers = {
             "X-Twilio-Signature": signature,
             "X-Forwarded-Proto": "https",
@@ -147,6 +180,12 @@ class TestValidateTwilioWebhook:
         body_str = '{"event": "onMessageAdded"}'
 
         request = MagicMock()
+
+        # The core reads every part up front; real requests always have them.
+
+        request.url.scheme = "http"
+
+        request.url.netloc = "localhost:8000"
         request.headers = {
             "X-Twilio-Signature": "invalid_signature",
             "X-Forwarded-Proto": "https",
@@ -164,6 +203,9 @@ class TestBuildUrl:
     def test_uses_forwarded_headers(self) -> None:
         """Test that X-Forwarded-* headers are used."""
         request = MagicMock()
+        # The core reads every part up front; real requests always have them.
+        request.url.scheme = "http"
+        request.url.netloc = "localhost:8000"
         request.headers = {
             "X-Forwarded-Proto": "https",
             "X-Forwarded-Host": "example.com",
@@ -177,6 +219,8 @@ class TestBuildUrl:
     def test_falls_back_to_request_url_scheme(self) -> None:
         """Test fallback to request.url.scheme when X-Forwarded-Proto is missing."""
         request = MagicMock()
+        # The core reads every part up front; real requests always have them.
+        request.url.netloc = "localhost:8000"
         request.headers = {"Host": "example.com"}
         request.url.path = "/webhook"
         request.url.query = ""
@@ -188,6 +232,9 @@ class TestBuildUrl:
     def test_handles_comma_separated_headers(self) -> None:
         """Test handling of comma-separated X-Forwarded-* headers from multiple proxies."""
         request = MagicMock()
+        # The core reads every part up front; real requests always have them.
+        request.url.scheme = "http"
+        request.url.netloc = "localhost:8000"
         request.headers = {
             "X-Forwarded-Proto": "https, http, http",
             "X-Forwarded-Host": "public.example.com, internal-alb.local, 10.0.0.1",
@@ -201,6 +248,9 @@ class TestBuildUrl:
     def test_includes_query_string(self) -> None:
         """Test that query string is included in URL."""
         request = MagicMock()
+        # The core reads every part up front; real requests always have them.
+        request.url.scheme = "http"
+        request.url.netloc = "localhost:8000"
         request.headers = {
             "X-Forwarded-Proto": "https",
             "X-Forwarded-Host": "example.com",
@@ -253,6 +303,8 @@ class TestBuildWebsocketUrlAndParams:
 
     def test_converts_forwarded_https_to_wss(self) -> None:
         websocket = MagicMock()
+        # The core reads every part up front; real requests always have them.
+        websocket.url.netloc = "localhost:8000"
         websocket.headers = {
             "X-Forwarded-Proto": "https",
             "X-Forwarded-Host": "public.example.com",
@@ -267,6 +319,8 @@ class TestBuildWebsocketUrlAndParams:
 
     def test_query_params_returned_separately(self) -> None:
         websocket = MagicMock()
+        # The core reads every part up front; real requests always have them.
+        websocket.url.netloc = "localhost:8000"
         websocket.headers = {"Host": "example.com"}
         websocket.url.path = "/ws"
         websocket.url.query = "token=abc123&foo=bar"
@@ -284,26 +338,13 @@ class TestBuildWebsocketUrlAndParams:
         }
         websocket.url.path = "/ws"
         websocket.url.query = ""
+        # The core reads every part up front; real requests always have them.
+        websocket.url.scheme = "ws"
+        websocket.url.netloc = "localhost:8000"
 
         url, params = _build_websocket_url_and_params(websocket)
         assert url == "wss://public.example.com/ws"
         assert params == {}
-
-
-class TestHttpSchemeToWs:
-    """Test _http_scheme_to_ws helper."""
-
-    def test_https_to_wss(self) -> None:
-        assert _http_scheme_to_ws("https") == "wss"
-
-    def test_http_to_ws(self) -> None:
-        assert _http_scheme_to_ws("http") == "ws"
-
-    def test_passthrough_wss(self) -> None:
-        assert _http_scheme_to_ws("wss") == "wss"
-
-    def test_passthrough_ws(self) -> None:
-        assert _http_scheme_to_ws("ws") == "ws"
 
 
 class TestBuildHttpSignatureDependency:

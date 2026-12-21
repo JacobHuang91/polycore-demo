@@ -15,18 +15,34 @@ export function filterUnsetValues(config: Record<string, unknown>): Record<strin
   return filtered;
 }
 
+/** `welcomeGreeting` → `welcome_greeting`: the core reads Python's option names. */
+function snakeCase(name: string): string {
+  return name.replace(/[A-Z]/g, c => `_${c.toLowerCase()}`);
+}
+
 /**
- * Stringify a custom-parameter value for emission as a `<Parameter value=...>`.
- * Parameter values are scalars in practice; objects are JSON-encoded rather
- * than producing '[object Object]'.
+ * Merged TwiML options as the Rust core reads them: JSON with Python's field
+ * names. Typed fields and `<Language>` entries are renamed; `extra` and
+ * `customParameters` keep their own keys, as in Python. Unset fields are left
+ * out.
  */
-export function stringifyParameterValue(value: unknown): string {
-  if (typeof value === 'object') {
-    return JSON.stringify(value);
+export function coreTwimlOptionsJson(options: object): string {
+  const out: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(options)) {
+    if (value === undefined) {
+      continue;
+    }
+    if (key === 'languages' && Array.isArray(value)) {
+      out.languages = value.map((lang: Record<string, unknown>) =>
+        Object.fromEntries(
+          Object.entries(filterUnsetValues(lang)).map(([k, v]) => [snakeCase(k), v])
+        )
+      );
+    } else {
+      out[snakeCase(key)] = value;
+    }
   }
-  // string | number | boolean | bigint | symbol — all safely stringifiable.
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion
-  return String(value as string | number | boolean | bigint);
+  return JSON.stringify(out);
 }
 
 /**

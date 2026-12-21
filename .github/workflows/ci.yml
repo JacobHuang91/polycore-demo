@@ -30,6 +30,7 @@ jobs:
       aws: ${{ steps.diff.outputs.aws }}
       microsoft: ${{ steps.diff.outputs.microsoft }}
       google: ${{ steps.diff.outputs.google }}
+      conformance: ${{ steps.diff.outputs.conformance }}
       runner: ${{ steps.env.outputs.runner }}
       artifactory: ${{ steps.env.outputs.artifactory }}
     steps:
@@ -135,9 +136,35 @@ jobs:
       runner: ${{ needs.changes.outputs.runner }}
       artifactory: ${{ needs.changes.outputs.artifactory == 'true' }}
 
+  # Runs the shared features in conformance/ against both SDKs, each built
+  # from this commit with the core compiled in, and fails on any difference.
+  conformance:
+    name: Conformance
+    needs: changes
+    if: needs.changes.outputs.conformance == 'true'
+    runs-on: ${{ needs.changes.outputs.runner }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
+      - name: Artifactory OIDC Auth
+        if: needs.changes.outputs.artifactory == 'true'
+        uses: twilio/sdk-actions/artifactory-oidc@26f95a54e57993c1bf3b26bec2905f395814c23a # v1.0.0
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: "22.13"
+          cache: npm
+          cache-dependency-path: typescript/package-lock.json
+      - uses: astral-sh/setup-uv@0c5e2b8115b80b4c7c5ddf6ffdd634974642d182 # v5
+      - name: Set up Rust
+        uses: ./.github/actions/setup-rust
+      - name: Build the TypeScript SDK's native addon
+        working-directory: typescript
+        run: npm ci && npm run build:native
+      - name: Run the features against both SDKs
+        run: python3 conformance/run.py --python-sdk python --ts-sdk typescript
+
   gate:
     name: gate
-    needs: [changes, core, python, typescript, aws, microsoft, google]
+    needs: [changes, core, python, typescript, aws, microsoft, google, conformance]
     if: always()
     runs-on: ${{ github.repository_owner == 'twilio' && 'ubuntu-x64' || 'ubuntu-latest' }}
     steps:

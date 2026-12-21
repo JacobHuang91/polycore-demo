@@ -293,17 +293,14 @@ Do not use markdown.`;
       expect(resultNull).toContain('# Customer Context');
     });
 
-    it('should handle whitespace-only base prompt by trimming it', () => {
+    it('keeps a whitespace-only base prompt as it is, as in Python', () => {
       const memory = createSampleMemoryResponse();
 
-      // Whitespace is trimmed and treated as "no prompt"
+      // The core follows Python: a non-empty prompt is used untrimmed.
       const result = MemoryPromptBuilder.compose('   ', memory, null);
 
-      expect(result).toContain('# Customer Context');
       expect(result).toContain('Customer prefers email communication');
-      // Should start with memory content (no whitespace prefix)
-      expect(result).toMatch(/^# Customer Context/);
-      expect(result).not.toContain('   \n\n');
+      expect(result).toMatch(/^ {3}\n\n# Customer Context/);
     });
   });
 });
@@ -430,9 +427,9 @@ describe('buildProfilePrompt', () => {
     expect(prompt).toContain('StringValue: en');
     expect(prompt).not.toContain('StringValue: "en"');
     expect(prompt).toContain('NumberValue: 42');
-    expect(prompt).toContain('BooleanValue: true');
-    // Objects should be JSON stringified
-    expect(prompt).toContain('ObjectValue: {"name":"John Doe","email":"john@example.com"}');
+    // The core follows Python, which writes each value with str()
+    expect(prompt).toContain('BooleanValue: True');
+    expect(prompt).toContain("ObjectValue: {'name': 'John Doe', 'email': 'john@example.com'}");
   });
 
   it('should handle bigint and edge case trait values safely', () => {
@@ -455,8 +452,8 @@ describe('buildProfilePrompt', () => {
     expect(prompt).toBeTruthy();
     // BigInt should be formatted without quotes
     expect(prompt).toContain('BigIntValue: 9007199254740991');
-    // Arrays should be JSON stringified
-    expect(prompt).toContain('ArrayValue: ["item1","item2"]');
+    // Arrays are written as Python lists
+    expect(prompt).toContain("ArrayValue: ['item1', 'item2']");
   });
 
   it('should handle nested bigints in objects', () => {
@@ -480,10 +477,10 @@ describe('buildProfilePrompt', () => {
     const prompt = buildProfilePrompt(context);
 
     expect(prompt).toBeTruthy();
-    // Nested bigints should be converted to strings in JSON
-    expect(prompt).toContain('UserData: {"userId":"9007199254740991"');
-    expect(prompt).toContain('"name":"John Doe"');
-    expect(prompt).toContain('"timestamp":"1234567890"}');
+    // Nested bigints are sent to the core as strings
+    expect(prompt).toContain(
+      "UserData: {'userId': '9007199254740991', 'name': 'John Doe', 'timestamp': '1234567890'}"
+    );
   });
 });
 
@@ -607,12 +604,12 @@ describe('TACMemoryResponse.buildMemoryPrompts', () => {
     const response = new TACMemoryResponse(memoryData);
     const sections = response.buildMemoryPrompts();
 
+    // The core follows Python, which writes a message without text as empty
     expect(sections).toHaveLength(1);
-    expect(sections[0]).toContain('Valid message');
-    expect(sections[0]).not.toMatch(/User:\s*$/m);
+    expect(sections[0]).toContain('User: \nUser: Valid message');
   });
 
-  it('should skip communications with empty text content', () => {
+  it('writes communications with empty text content, as in Python', () => {
     const memoryData: MemoryRetrievalResponse = {
       observations: [],
       summaries: [],
@@ -630,10 +627,12 @@ describe('TACMemoryResponse.buildMemoryPrompts', () => {
     const response = new TACMemoryResponse(memoryData);
     const sections = response.buildMemoryPrompts();
 
-    expect(sections).toHaveLength(0);
+    expect(sections).toEqual([
+      '## Recent Message History\nRecent messages exchanged with this customer:\nUser:    ',
+    ]);
   });
 
-  it('should return an empty array when all communications have empty content', () => {
+  it('writes the history even when every message is empty, as in Python', () => {
     const memoryData: MemoryRetrievalResponse = {
       observations: [],
       summaries: [],
@@ -658,6 +657,8 @@ describe('TACMemoryResponse.buildMemoryPrompts', () => {
     const response = new TACMemoryResponse(memoryData);
     const sections = response.buildMemoryPrompts();
 
-    expect(sections).toHaveLength(0);
+    expect(sections).toEqual([
+      '## Recent Message History\nRecent messages exchanged with this customer:\nUser: \nAssistant: ',
+    ]);
   });
 });

@@ -1,0 +1,67 @@
+{
+  "config": {
+    "account_sid": "AC00000000000000000000000000000000",
+    "auth_token": "conformance-token",
+    "api_key": "SK00000000000000000000000000000000",
+    "api_secret": "conformance-secret",
+    "phone_number": "+15550001111",
+    "voice_public_domain": "agent.example.com"
+  },
+  "channel": {
+    "provider": "openai_realtime",
+    "openai_api_key": "sk-conformance"
+  },
+  "steps": [
+    {
+      "incoming_call": {
+        "From": "+15559990000",
+        "To": "+15550001111",
+        "CallSid": "CA00000000000000000000000000000001"
+      }
+    },
+    {
+      "incoming_call": {
+        "From": "+15559990000",
+        "To": "+15550001111",
+        "CallSid": "CA00000000000000000000000000000001"
+      },
+      "twiml_options": {
+        "name": "agent & <stream>",
+        "status_callback": "https://agent.example.com/status",
+        "status_callback_method": "POST"
+      }
+    },
+    {
+      "incoming_call": {
+        "From": "+15559990000",
+        "To": "+15550001111",
+        "CallSid": "CA00000000000000000000000000000001"
+      },
+      "twiml_options": {
+        "action_url": "https://agent.example.com/after",
+        "action_method": "GET"
+      }
+    },
+    {
+      "incoming_call": {
+        "From": "+15559990000",
+        "To": "+15550001111",
+        "CallSid": "CA00000000000000000000000000000001"
+      },
+      "twiml_options": {
+        "custom_parameters": {
+          "tenant": "acme",
+          "line": "a\"b"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "results": [
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><Stream url=\"wss://agent.example.com/ws\" /></Connect></Response>",
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><Stream name=\"agent &amp; &lt;stream&gt;\" statusCallback=\"https://agent.example.com/status\" statusCallbackMethod=\"POST\" url=\"wss://agent.example.com/ws\" /></Connect></Response>",
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect action=\"https://agent.example.com/after\" method=\"GET\"><Stream url=\"wss://agent.example.com/ws\" /></Connect></Response>",
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><Stream url=\"wss://agent.example.com/ws\"><Parameter name=\"tenant\" value=\"acme\" /><Parameter name=\"line\" value=\"a&quot;b\" /></Stream></Connect></Response>"
+    ]
+  }
+}

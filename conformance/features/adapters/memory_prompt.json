@@ -1,0 +1,641 @@
+{
+  "steps": [
+    {
+      "call": "adapters.MemoryPromptBuilder.compose",
+      "args": [
+        "You are helpful.",
+        {
+          "$new": "models.tac.TACMemoryResponse",
+          "args": [
+            {
+              "$new": "models.memory.MemoryRetrievalResponse",
+              "args": [
+                {
+                  "observations": [
+                    {
+                      "id": "obs_1",
+                      "content": "Prefers email",
+                      "source": "conformance",
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ],
+                  "summaries": [
+                    {
+                      "id": "sum_1",
+                      "content": "Asked about billing",
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ],
+                  "communications": [
+                    {
+                      "id": "comm_1",
+                      "author": {
+                        "address": "+15559990000",
+                        "channel": "SMS",
+                        "type": "CUSTOMER",
+                        "id": "mem_participant_0",
+                        "name": "Ada"
+                      },
+                      "content": {
+                        "text": "Where is my order?"
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    },
+                    {
+                      "id": "comm_2",
+                      "author": {
+                        "address": "+15550001111",
+                        "channel": "SMS",
+                        "type": "AI_AGENT",
+                        "id": "mem_participant_1",
+                        "name": "Agent"
+                      },
+                      "content": {
+                        "text": "It ships today."
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    },
+                    {
+                      "id": "comm_3",
+                      "author": {
+                        "address": "+15559990000",
+                        "channel": "SMS",
+                        "type": "CUSTOMER",
+                        "id": "mem_participant_2",
+                        "name": "Ada"
+                      },
+                      "content": {
+                        "text": "   "
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        null
+      ]
+    },
+    {
+      "call": "adapters.MemoryPromptBuilder.compose",
+      "args": [
+        "You are helpful.",
+        null,
+        {
+          "$new": "models.session.ConversationSession",
+          "args": [
+            {
+              "conversation_id": "conv_1",
+              "channel": "sms",
+              "started_at": "2024-01-01T00:00:00Z",
+              "profile": {
+                "id": "mem_profile_1",
+                "traits": {
+                  "Contact": {
+                    "name": "Ada",
+                    "email": "ada@example.com"
+                  },
+                  "Preferences": {
+                    "language": "en",
+                    "vip": true,
+                    "score": 4.0
+                  },
+                  "Empty": null
+                },
+                "createdAt": "2024-01-01T00:00:00Z",
+                "updatedAt": "2024-01-01T00:00:00Z"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "call": "adapters.MemoryPromptBuilder.compose",
+      "args": [
+        "You are helpful.",
+        {
+          "$new": "models.tac.TACMemoryResponse",
+          "args": [
+            {
+              "$new": "models.memory.MemoryRetrievalResponse",
+              "args": [
+                {
+                  "observations": [
+                    {
+                      "id": "obs_1",
+                      "content": "Prefers email",
+                      "source": "conformance",
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ],
+                  "summaries": [
+                    {
+                      "id": "sum_1",
+                      "content": "Asked about billing",
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ],
+                  "communications": [
+                    {
+                      "id": "comm_1",
+                      "author": {
+                        "address": "+15559990000",
+                        "channel": "SMS",
+                        "type": "CUSTOMER",
+                        "id": "mem_participant_0",
+                        "name": "Ada"
+                      },
+                      "content": {
+                        "text": "Where is my order?"
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    },
+                    {
+                      "id": "comm_2",
+                      "author": {
+                        "address": "+15550001111",
+                        "channel": "SMS",
+                        "type": "AI_AGENT",
+                        "id": "mem_participant_1",
+                        "name": "Agent"
+                      },
+                      "content": {
+                        "text": "It ships today."
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    },
+                    {
+                      "id": "comm_3",
+                      "author": {
+                        "address": "+15559990000",
+                        "channel": "SMS",
+                        "type": "CUSTOMER",
+                        "id": "mem_participant_2",
+                        "name": "Ada"
+                      },
+                      "content": {
+                        "text": "   "
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$new": "models.session.ConversationSession",
+          "args": [
+            {
+              "conversation_id": "conv_1",
+              "channel": "sms",
+              "started_at": "2024-01-01T00:00:00Z",
+              "profile": {
+                "id": "mem_profile_1",
+                "traits": {
+                  "Contact": {
+                    "name": "Ada",
+                    "email": "ada@example.com"
+                  },
+                  "Preferences": {
+                    "language": "en",
+                    "vip": true,
+                    "score": 4.0
+                  },
+                  "Empty": null
+                },
+                "createdAt": "2024-01-01T00:00:00Z",
+                "updatedAt": "2024-01-01T00:00:00Z"
+              }
+            }
+          ]
+        },
+        {
+          "$new": "adapters.AdapterOptions",
+          "args": [
+            {
+              "profile_traits": [
+                "Contact"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "call": "adapters.MemoryPromptBuilder.compose",
+      "args": [
+        "You are helpful.",
+        {
+          "$new": "models.tac.TACMemoryResponse",
+          "args": [
+            {
+              "$new": "models.memory.MemoryRetrievalResponse",
+              "args": [
+                {
+                  "observations": [
+                    {
+                      "id": "obs_1",
+                      "content": "Prefers email",
+                      "source": "conformance",
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ],
+                  "summaries": [
+                    {
+                      "id": "sum_1",
+                      "content": "Asked about billing",
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ],
+                  "communications": [
+                    {
+                      "id": "comm_1",
+                      "author": {
+                        "address": "+15559990000",
+                        "channel": "SMS",
+                        "type": "CUSTOMER",
+                        "id": "mem_participant_0",
+                        "name": "Ada"
+                      },
+                      "content": {
+                        "text": "Where is my order?"
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    },
+                    {
+                      "id": "comm_2",
+                      "author": {
+                        "address": "+15550001111",
+                        "channel": "SMS",
+                        "type": "AI_AGENT",
+                        "id": "mem_participant_1",
+                        "name": "Agent"
+                      },
+                      "content": {
+                        "text": "It ships today."
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    },
+                    {
+                      "id": "comm_3",
+                      "author": {
+                        "address": "+15559990000",
+                        "channel": "SMS",
+                        "type": "CUSTOMER",
+                        "id": "mem_participant_2",
+                        "name": "Ada"
+                      },
+                      "content": {
+                        "text": "   "
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$new": "models.session.ConversationSession",
+          "args": [
+            {
+              "conversation_id": "conv_1",
+              "channel": "sms",
+              "started_at": "2024-01-01T00:00:00Z",
+              "profile": {
+                "id": "mem_profile_1",
+                "traits": {
+                  "Contact": {
+                    "name": "Ada",
+                    "email": "ada@example.com"
+                  },
+                  "Preferences": {
+                    "language": "en",
+                    "vip": true,
+                    "score": 4.0
+                  },
+                  "Empty": null
+                },
+                "createdAt": "2024-01-01T00:00:00Z",
+                "updatedAt": "2024-01-01T00:00:00Z"
+              }
+            }
+          ]
+        },
+        {
+          "$new": "adapters.AdapterOptions",
+          "args": [
+            {
+              "profile_traits": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "call": "adapters.MemoryPromptBuilder.compose",
+      "args": [
+        "  padded  ",
+        {
+          "$new": "models.tac.TACMemoryResponse",
+          "args": [
+            {
+              "$new": "models.memory.MemoryRetrievalResponse",
+              "args": [
+                {
+                  "observations": [
+                    {
+                      "id": "obs_1",
+                      "content": "Prefers email",
+                      "source": "conformance",
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ],
+                  "summaries": [
+                    {
+                      "id": "sum_1",
+                      "content": "Asked about billing",
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ],
+                  "communications": [
+                    {
+                      "id": "comm_1",
+                      "author": {
+                        "address": "+15559990000",
+                        "channel": "SMS",
+                        "type": "CUSTOMER",
+                        "id": "mem_participant_0",
+                        "name": "Ada"
+                      },
+                      "content": {
+                        "text": "Where is my order?"
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    },
+                    {
+                      "id": "comm_2",
+                      "author": {
+                        "address": "+15550001111",
+                        "channel": "SMS",
+                        "type": "AI_AGENT",
+                        "id": "mem_participant_1",
+                        "name": "Agent"
+                      },
+                      "content": {
+                        "text": "It ships today."
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    },
+                    {
+                      "id": "comm_3",
+                      "author": {
+                        "address": "+15559990000",
+                        "channel": "SMS",
+                        "type": "CUSTOMER",
+                        "id": "mem_participant_2",
+                        "name": "Ada"
+                      },
+                      "content": {
+                        "text": "   "
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        null
+      ]
+    },
+    {
+      "call": "adapters.MemoryPromptBuilder.compose",
+      "args": [
+        "   ",
+        {
+          "$new": "models.tac.TACMemoryResponse",
+          "args": [
+            {
+              "$new": "models.memory.MemoryRetrievalResponse",
+              "args": [
+                {
+                  "observations": [],
+                  "summaries": [],
+                  "communications": []
+                }
+              ]
+            }
+          ]
+        },
+        null
+      ]
+    },
+    {
+      "call": "adapters.MemoryPromptBuilder.compose",
+      "args": [
+        null,
+        {
+          "$new": "models.tac.TACMemoryResponse",
+          "args": [
+            {
+              "$new": "models.memory.MemoryRetrievalResponse",
+              "args": [
+                {
+                  "observations": [],
+                  "summaries": [],
+                  "communications": []
+                }
+              ]
+            }
+          ]
+        },
+        null
+      ]
+    },
+    {
+      "call": "adapters.MemoryPromptBuilder.build",
+      "args": [
+        {
+          "$new": "models.tac.TACMemoryResponse",
+          "args": [
+            {
+              "$new": "models.memory.MemoryRetrievalResponse",
+              "args": [
+                {
+                  "observations": [
+                    {
+                      "id": "obs_1",
+                      "content": "Prefers email",
+                      "source": "conformance",
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ],
+                  "summaries": [
+                    {
+                      "id": "sum_1",
+                      "content": "Asked about billing",
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ],
+                  "communications": [
+                    {
+                      "id": "comm_1",
+                      "author": {
+                        "address": "+15559990000",
+                        "channel": "SMS",
+                        "type": "CUSTOMER",
+                        "id": "mem_participant_0",
+                        "name": "Ada"
+                      },
+                      "content": {
+                        "text": "Where is my order?"
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    },
+                    {
+                      "id": "comm_2",
+                      "author": {
+                        "address": "+15550001111",
+                        "channel": "SMS",
+                        "type": "AI_AGENT",
+                        "id": "mem_participant_1",
+                        "name": "Agent"
+                      },
+                      "content": {
+                        "text": "It ships today."
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    },
+                    {
+                      "id": "comm_3",
+                      "author": {
+                        "address": "+15559990000",
+                        "channel": "SMS",
+                        "type": "CUSTOMER",
+                        "id": "mem_participant_2",
+                        "name": "Ada"
+                      },
+                      "content": {
+                        "text": "   "
+                      },
+                      "recipients": [],
+                      "createdAt": "2024-01-01T00:00:00Z",
+                      "updatedAt": "2024-01-01T00:00:00Z"
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "$new": "models.session.ConversationSession",
+          "args": [
+            {
+              "conversation_id": "conv_1",
+              "channel": "sms",
+              "started_at": "2024-01-01T00:00:00Z",
+              "profile": {
+                "id": "mem_profile_1",
+                "traits": {
+                  "Contact": {
+                    "name": "Ada",
+                    "email": "ada@example.com"
+                  },
+                  "Preferences": {
+                    "language": "en",
+                    "vip": true,
+                    "score": 4.0
+                  },
+                  "Empty": null
+                },
+                "createdAt": "2024-01-01T00:00:00Z",
+                "updatedAt": "2024-01-01T00:00:00Z"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "call": "adapters.MemoryPromptBuilder.build",
+      "args": [
+        {
+          "$new": "models.tac.TACMemoryResponse",
+          "args": [
+            {
+              "$new": "models.memory.MemoryRetrievalResponse",
+              "args": [
+                {
+                  "observations": [],
+                  "summaries": [],
+                  "communications": []
+                }
+              ]
+            }
+          ]
+        },
+        null
+      ]
+    }
+  ],
+  "expect": {
+    "results": [
+      "You are helpful.\n\n# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Key Observations\nImportant notes about the customer from previous interactions:\n- Prefers email\n\n## Past Conversation Summaries\nSummaries of previous conversations with this customer:\n- Asked about billing\n\n## Recent Message History\nRecent messages exchanged with this customer:\nUser: Where is my order?\nAssistant: It ships today.\nUser:    ",
+      "You are helpful.\n\n# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Customer Profile\nInformation about this customer:\n- Contact: {'name': 'Ada', 'email': 'ada@example.com'}\n- Preferences: {'language': 'en', 'vip': True, 'score': 4.0}",
+      "You are helpful.\n\n# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Customer Profile\nInformation about this customer:\n- Contact: {'name': 'Ada', 'email': 'ada@example.com'}\n\n## Key Observations\nImportant notes about the customer from previous interactions:\n- Prefers email\n\n## Past Conversation Summaries\nSummaries of previous conversations with this customer:\n- Asked about billing\n\n## Recent Message History\nRecent messages exchanged with this customer:\nUser: Where is my order?\nAssistant: It ships today.\nUser:    ",
+      "You are helpful.\n\n# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Key Observations\nImportant notes about the customer from previous interactions:\n- Prefers email\n\n## Past Conversation Summaries\nSummaries of previous conversations with this customer:\n- Asked about billing\n\n## Recent Message History\nRecent messages exchanged with this customer:\nUser: Where is my order?\nAssistant: It ships today.\nUser:    ",
+      "  padded  \n\n# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Key Observations\nImportant notes about the customer from previous interactions:\n- Prefers email\n\n## Past Conversation Summaries\nSummaries of previous conversations with this customer:\n- Asked about billing\n\n## Recent Message History\nRecent messages exchanged with this customer:\nUser: Where is my order?\nAssistant: It ships today.\nUser:    ",
+      "   ",
+      "",
+      "# Customer Context\nYou have access to the following information about this customer from previous interactions:\n\n## Customer Profile\nInformation about this customer:\n- Contact: {'name': 'Ada', 'email': 'ada@example.com'}\n- Preferences: {'language': 'en', 'vip': True, 'score': 4.0}\n\n## Key Observations\nImportant notes about the customer from previous interactions:\n- Prefers email\n\n## Past Conversation Summaries\nSummaries of previous conversations with this customer:\n- Asked about billing\n\n## Recent Message History\nRecent messages exchanged with this customer:\nUser: Where is my order?\nAssistant: It ships today.\nUser:    ",
+      null
+    ]
+  }
+}

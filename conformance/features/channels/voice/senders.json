@@ -1,0 +1,53 @@
+{
+  "config": {
+    "account_sid": "AC00000000000000000000000000000000",
+    "auth_token": "conformance-token",
+    "api_key": "SK00000000000000000000000000000000",
+    "api_secret": "conformance-secret",
+    "phone_number": "+15550001111",
+    "voice_public_domain": "agent.example.com",
+    "phone_numbers": [
+      "+15550001111",
+      "+15550002222"
+    ]
+  },
+  "steps": [
+    {
+      "outbound_call": {
+        "to": "+15559990000",
+        "from_": "+15550003333"
+      }
+    },
+    {
+      "incoming_call": {
+        "From": "+15559990000",
+        "To": "+15550003333",
+        "CallSid": "CA00000000000000000000000000000001"
+      }
+    },
+    {
+      "incoming_call": {
+        "From": "+15559990000",
+        "To": "sip:agent@example.sip.twilio.com",
+        "CallSid": "CA00000000000000000000000000000001"
+      }
+    },
+    {
+      "incoming_call": {
+        "From": "+15559990000",
+        "To": "client:agent",
+        "CallSid": "CA00000000000000000000000000000001"
+      }
+    }
+  ],
+  "expect": {
+    "results": [
+      {
+        "error": "from_ '+15550003333' is not a configured voice sender; configured senders: ['+15550001111', '+15550002222']"
+      },
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Reject /></Response>",
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect action=\"https://agent.example.com/conversation-relay-callback\"><ConversationRelay url=\"wss://agent.example.com/ws\" welcomeGreeting=\"Hello! How can I assist you today?\" /></Connect></Response>",
+      "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect action=\"https://agent.example.com/conversation-relay-callback\"><ConversationRelay url=\"wss://agent.example.com/ws\" welcomeGreeting=\"Hello! How can I assist you today?\" /></Connect></Response>"
+    ]
+  }
+}

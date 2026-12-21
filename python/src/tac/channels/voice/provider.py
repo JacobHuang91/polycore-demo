@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 from pydantic import BaseModel, Field
 
+from tac import _tac_core as _core  # Rust core, compiled into this package
 from tac.channels.websocket_protocol import WebSocketProtocol
 from tac.core.config import CallEventKind, TACConfig
 from tac.core.logging import _tac_bound_logger
@@ -19,16 +20,16 @@ from tac.models.voice import TwiMLRequest, VoiceTwiMLOptions
 if TYPE_CHECKING:
     from tac.channels.voice.channel import VoiceChannel
 
-# SIP and Twilio Client calls address the agent with a URI, not a phone number,
-# so `phone_numbers` can't vouch for them either way.
-_NON_PHONE_ADDRESS_PREFIXES = ("sip:", "client:")
-
 
 def is_unconfigured_dialed_number(dialed: str | None, phone_numbers: list[str]) -> bool:
-    """Whether `dialed` is a phone number outside the configured `phone_numbers`."""
-    if not dialed or dialed.lower().startswith(_NON_PHONE_ADDRESS_PREFIXES):
-        return False
-    return dialed not in phone_numbers
+    """Whether `dialed` is a phone number outside the configured `phone_numbers`.
+
+    SIP (`sip:`) and Twilio Client (`client:`) addresses are never unconfigured:
+    `phone_numbers` can't vouch for them either way. Decided by the core
+    (tac_core::channels::voice::provider).
+    """
+    result: bool = _core.is_unconfigured_dialed_number(dialed, list(phone_numbers))
+    return result
 
 
 class VoiceProvider:

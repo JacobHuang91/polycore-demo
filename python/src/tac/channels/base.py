@@ -8,7 +8,7 @@ from typing import Any
 
 from pydantic import ValidationError
 
-from tac import TAC
+from tac import TAC, _tac_core as _core  # _tac_core: the Rust core
 from tac.context.base import describe_error
 from tac.core.analytics import track_event
 from tac.core.logging import _tac_bound_logger
@@ -142,16 +142,12 @@ class BaseChannel(ABC):
         channel's configured senders; otherwise raises. When omitted, the
         channel default is used.
         """
-        if requested is not None:
-            if requested not in allowlist:
-                raise ValueError(
-                    f"from_ '{requested}' is not a configured {self._telemetry_channel} "
-                    f"sender; configured senders: {allowlist}"
-                )
-            return requested
-        if default is None:
-            raise RuntimeError(f"No default sender configured for {self._telemetry_channel}.")
-        return default
+        # Decided by the core (tac_core::channels::base): ValueError for a
+        # sender outside the allowlist, RuntimeError when there is no default.
+        sender: str = _core.resolve_outbound_from(
+            requested, allowlist, default, self._telemetry_channel
+        )
+        return sender
 
     @property
     def _co_channel(self) -> str:

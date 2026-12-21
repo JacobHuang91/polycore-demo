@@ -97,7 +97,7 @@ describe('TACServer multi-tenant mode', () => {
   ): Promise<Response> {
     const headers: Record<string, string> = { 'Content-Type': 'application/x-www-form-urlencoded' };
     if (signer)
-      headers['X-Twilio-Signature'] = signForm(signer, `https://localhost:${port}${path}`, params);
+      headers['X-Twilio-Signature'] = signForm(signer, `http://localhost:${port}${path}`, params);
     return fetch(`${base}${path}`, {
       method: 'POST',
       headers,
@@ -119,7 +119,7 @@ describe('TACServer multi-tenant mode', () => {
     if (signer) {
       headers['X-Twilio-Signature'] = twilio.getExpectedTwilioSignature(
         signer,
-        `https://localhost:${port}${signedPath}`,
+        `http://localhost:${port}${signedPath}`,
         {}
       );
     }
@@ -258,7 +258,7 @@ describe('TACServer multi-tenant mode', () => {
         method: 'POST',
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
-          'X-Twilio-Signature': signForm(token(A), `https://localhost:${port}/twiml`, params),
+          'X-Twilio-Signature': signForm(token(A), `http://localhost:${port}/twiml`, params),
           'X-Forwarded-Host': 'example.com:99999',
         },
         body: new URLSearchParams(params).toString(),
@@ -805,7 +805,7 @@ describe('TACServer multi-tenant mode', () => {
       const res = await fetch(`${base}${path}`, {
         method: 'POST',
         headers: {
-          'X-Twilio-Signature': signForm(token(A), `https://localhost:${port}${path}`, {}),
+          'X-Twilio-Signature': signForm(token(A), `http://localhost:${port}${path}`, {}),
         },
       });
       expect(res.status).toBe(200);
@@ -949,7 +949,7 @@ describe('TACServer multi-tenant mode', () => {
     const wsUrl = (query: string): string => `ws://localhost:${port}/ws${query}`;
 
     function signWs(signer: string, params: Record<string, string>): string {
-      return twilio.getExpectedTwilioSignature(signer, `wss://localhost:${port}/ws`, params);
+      return twilio.getExpectedTwilioSignature(signer, `ws://localhost:${port}/ws`, params);
     }
 
     function closeOf(ws: WebSocket): Promise<{ code: number; reason: string }> {
@@ -981,7 +981,7 @@ describe('TACServer multi-tenant mode', () => {
       await start();
       const signature = twilio.getExpectedTwilioSignature(
         token(A),
-        `wss://localhost:${port}/ws?accountSid=${A}`,
+        `ws://localhost:${port}/ws?accountSid=${A}`,
         {}
       );
       const ws = new WebSocket(wsUrl(`?accountSid=${A}`), {
@@ -1021,7 +1021,7 @@ describe('TACServer multi-tenant mode', () => {
       await start();
       const target = `/w%73?accountSid=${A}&x=a'b`;
       const host = `LocalHost:${port}`;
-      const signature = twilio.getExpectedTwilioSignature(token(A), `wss://${host}${target}`, {});
+      const signature = twilio.getExpectedTwilioSignature(token(A), `ws://${host}${target}`, {});
       const status = await rawUpgrade(port, target, {
         Host: host,
         'X-Twilio-Signature': signature,
@@ -1395,7 +1395,7 @@ describe('TACServer multi-tenant mode', () => {
         ),
       });
 
-      const signature = twilio.getExpectedTwilioSignature(token(A), `wss://localhost:${port}/ws`, {
+      const signature = twilio.getExpectedTwilioSignature(token(A), `ws://localhost:${port}/ws`, {
         accountSid: A,
       });
       const ws = new WebSocket(`ws://localhost:${port}/ws?accountSid=${A}`, {
@@ -1412,7 +1412,7 @@ describe('TACServer multi-tenant mode', () => {
 
     it('builds no TAC for a forged WebSocket upgrade', async () => {
       const { configured, stop } = await startWithCache();
-      const signature = twilio.getExpectedTwilioSignature(token(B), `wss://localhost:${port}/ws`, {
+      const signature = twilio.getExpectedTwilioSignature(token(B), `ws://localhost:${port}/ws`, {
         accountSid: A,
       });
       const ws = new WebSocket(`ws://localhost:${port}/ws?accountSid=${A}`, {
@@ -1440,7 +1440,7 @@ describe('TACServer single-tenant mode', () => {
       method: 'POST',
       headers: {
         'Content-Type': 'application/x-www-form-urlencoded',
-        'X-Twilio-Signature': signForm(token(A), `https://localhost:${port}/twiml`, params),
+        'X-Twilio-Signature': signForm(token(A), `http://localhost:${port}/twiml`, params),
       },
       body: new URLSearchParams(params).toString(),
     });

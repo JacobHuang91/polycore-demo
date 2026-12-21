@@ -1,3 +1,5 @@
+import { memoryPrompts } from '#native';
+import { coreJsonReplacer } from './conversation-session-helpers';
 import { Communication } from '../types/conversation';
 import { MemoryRetrievalResponse, ObservationInfo, SummaryInfo } from '../types/memory';
 import { TACCommunication, TACCommunicationSchema } from '../types/tac';
@@ -115,77 +117,24 @@ export class TACMemoryResponse {
    * @returns Array of formatted prompt sections, empty array if no memory data available
    */
   buildMemoryPrompts(): string[] {
-    const sections: string[] = [];
-
-    const observationsSection = this.buildObservationsPrompt();
-    if (observationsSection) {
-      sections.push(observationsSection);
-    }
-
-    const summariesSection = this.buildSummariesPrompt();
-    if (summariesSection) {
-      sections.push(summariesSection);
-    }
-
-    const communicationsSection = this.buildCommunicationsPrompt();
-    if (communicationsSection) {
-      sections.push(communicationsSection);
-    }
-
-    return sections;
+    // Written by the Rust core (tac_core::adapters::prompt_builder), the same
+    // code the Python SDK runs.
+    return memoryPrompts(JSON.stringify({ memory: this.promptMemory() }, coreJsonReplacer));
   }
 
-  private buildObservationsPrompt(): string | null {
-    if (this.observations.length === 0) {
-      return null;
-    }
-
-    const lines = [
-      '## Key Observations',
-      'Important notes about the customer from previous interactions:',
-    ];
-
-    for (const obs of this.observations) {
-      lines.push(`- ${obs.content}`);
-    }
-
-    return lines.join('\n');
-  }
-
-  private buildSummariesPrompt(): string | null {
-    if (this.summaries.length === 0) {
-      return null;
-    }
-
-    const lines = [
-      '## Past Conversation Summaries',
-      'Summaries of previous conversations with this customer:',
-    ];
-
-    for (const summary of this.summaries) {
-      lines.push(`- ${summary.content}`);
-    }
-
-    return lines.join('\n');
-  }
-
-  private buildCommunicationsPrompt(): string | null {
-    if (this.communications.length === 0) {
-      return null;
-    }
-
-    const lines = ['## Recent Message History', 'Recent messages exchanged with this customer:'];
-
-    for (const comm of this.communications) {
-      const content = comm.content?.text;
-      if (typeof content !== 'string' || content.trim().length === 0) {
-        continue;
-      }
-      // Determine role - defaults to "Assistant" for undefined or non-CUSTOMER authors
-      const role = comm.author?.type === 'CUSTOMER' ? 'User' : 'Assistant';
-      lines.push(`${role}: ${content}`);
-    }
-
-    return lines.length > 2 ? lines.join('\n') : null;
+  /**
+   * The memory as the core's prompt builder reads it.
+   *
+   * @internal
+   */
+  promptMemory(): Record<string, unknown> {
+    return {
+      observations: this.observations.map(obs => obs.content),
+      summaries: this.summaries.map(summary => summary.content),
+      communications: this.communications.map(comm => ({
+        author_type: comm.author?.type ?? null,
+        text: comm.content?.text ?? null,
+      })),
+    };
   }
 }

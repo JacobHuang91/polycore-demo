@@ -891,7 +891,9 @@ describe('VoiceChannel', () => {
       expect(twiml).toContain('url="wss://example.com/ws"');
     });
 
-    it('should ignore a `url` key in extra and keep the resolved URL', async () => {
+    // The core follows Python, where `extra` is merged over every attribute,
+    // `url` included. TS used to drop `extra.url` with a warning.
+    it('lets a `url` key in extra replace the resolved URL, as in Python', async () => {
       const tac = await createTestTAC(getVoiceConfig());
       const voiceChannel = new VoiceChannel(tac, {
         defaultTwimlOptions: { extra: { url: 'wss://attacker.example.com/ws' } },
@@ -899,8 +901,8 @@ describe('VoiceChannel', () => {
 
       const twiml = await voiceChannel.handleIncomingCall();
 
-      expect(twiml).toContain('url="wss://example.com/ws"');
-      expect(twiml).not.toContain('attacker.example.com');
+      expect(twiml).toContain('url="wss://attacker.example.com/ws"');
+      expect(twiml).not.toContain('url="wss://example.com/ws"');
     });
   });
 
@@ -3150,7 +3152,7 @@ describe('VoiceChannel', () => {
       expect(twiml).toContain('voice="es-MX-Neural2-A"');
       expect(twiml).toContain('ttsProvider="google"');
       expect(twiml).toContain('speechModel="long"');
-      expect(twiml).toContain('<Language code="fr-FR"/>');
+      expect(twiml).toContain('<Language code="fr-FR" />');
     });
 
     it('emits welcomeGreetingInterruptible and language overrides', async () => {

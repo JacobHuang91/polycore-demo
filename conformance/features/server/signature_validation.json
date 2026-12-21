@@ -1,0 +1,112 @@
+{
+  "config": {
+    "account_sid": "AC00000000000000000000000000000000",
+    "auth_token": "conformance-token",
+    "api_key": "SK00000000000000000000000000000000",
+    "api_secret": "conformance-secret",
+    "phone_number": "+15550001111",
+    "voice_public_domain": "agent.example.com"
+  },
+  "steps": [
+    {
+      "signed_request": {
+        "path": "/twiml",
+        "form": {
+          "From": "+15559990000",
+          "To": "+15550001111",
+          "CallSid": "CA00000000000000000000000000000001"
+        },
+        "signed_url": "https://agent.example.com/twiml",
+        "headers": {
+          "Host": "internal:8000",
+          "X-Forwarded-Proto": "https",
+          "X-Forwarded-Host": "agent.example.com"
+        }
+      }
+    },
+    {
+      "signed_request": {
+        "path": "/twiml",
+        "form": {
+          "From": "+15559990000",
+          "To": "+15550001111",
+          "CallSid": "CA00000000000000000000000000000001"
+        },
+        "signed_url": "https://agent.example.com/twiml",
+        "headers": {
+          "Host": "internal:8000",
+          "X-Forwarded-Proto": "https, http",
+          "X-Forwarded-Host": "agent.example.com, lb.internal"
+        }
+      }
+    },
+    {
+      "signed_request": {
+        "path": "/twiml",
+        "form": {
+          "From": "+15559990000",
+          "To": "+15550001111",
+          "CallSid": "CA00000000000000000000000000000001"
+        },
+        "signed_url": "http://agent.example.com/twiml",
+        "headers": {
+          "Host": "agent.example.com"
+        }
+      }
+    },
+    {
+      "signed_request": {
+        "path": "/twiml",
+        "form": {
+          "From": "+15559990000",
+          "To": "+15550001111",
+          "CallSid": "CA00000000000000000000000000000001"
+        },
+        "signed_url": "https://agent.example.com/twiml",
+        "headers": {
+          "Host": "agent.example.com"
+        }
+      }
+    },
+    {
+      "signed_request": {
+        "path": "/twiml",
+        "form": {
+          "From": "+15559990000",
+          "To": "+15550001111",
+          "CallSid": "CA00000000000000000000000000000001"
+        },
+        "signed_url": "https://agent.example.com/twiml",
+        "headers": {
+          "Host": "agent.example.com",
+          "X-Forwarded-Proto": "https"
+        }
+      }
+    },
+    {
+      "signed_request": {
+        "path": "/twiml",
+        "form": {
+          "From": "+15559990000",
+          "To": "+15550001111",
+          "CallSid": "CA00000000000000000000000000000001"
+        },
+        "signed_url": "https://wrong.example.com/twiml",
+        "headers": {
+          "Host": "agent.example.com",
+          "X-Forwarded-Proto": "https"
+        }
+      }
+    }
+  ],
+  "expect": {
+    "results": [
+      200,
+      200,
+      200,
+      403,
+      200,
+      403
+    ]
+  }
+}
