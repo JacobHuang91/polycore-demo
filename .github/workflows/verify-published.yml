@@ -1,0 +1,132 @@
+name: Verify published
+
+# Test branch only (phase2-publish-test), never for twilio/twilio-agent-connect.
+# Installs a released polycore-demo from the public PyPI and npm registries (not
+# from build artifacts) and checks it works as a user would use it. It builds and
+# publishes nothing, so it can be rerun at any time:
+#   gh workflow run verify-published.yml -R JacobHuang91/polycore-demo --ref phase2-publish-test
+on:
+  workflow_dispatch:
+    inputs:
+      python-version:
+        description: polycore-demo version to install from PyPI
+        required: true
+        default: "0.3.0rc2"
+      npm-version:
+        description: polycore-demo version to install from npm
+        required: true
+        default: "0.3.0-rc.2"
+      scenarios:
+        description: compat scenarios to run (JSON list, see smoke/compat.sh)
+        required: true
+        default: '["py310-bullseye","py314","py-lambda","node22","node24","node-lambda","bun","deno","bundlers"]'
+
+permissions:
+  contents: read
+
+jobs:
+  # Each of the 7 platforms: the smoke test (public API, installed package, the
+  # 7 addons and no generated loader) and the shared fixtures, run against the
+  # installed packages.
+  verify:
+    name: verify (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux-x64-gnu, os: ubuntu-latest }
+          - { name: linux-arm64-gnu, os: ubuntu-24.04-arm }
+          - { name: linux-x64-musl, os: ubuntu-latest, alpine: true }
+          - { name: linux-arm64-musl, os: ubuntu-24.04-arm, alpine: true }
+          - { name: darwin-arm64, os: macos-latest }
+          - { name: darwin-x64, os: macos-15-intel }
+          - { name: win32-x64, os: windows-latest }
+    env:
+      PY_VERSION: ${{ inputs.python-version }}
+      NPM_VERSION: ${{ inputs.npm-version }}
+      TAC_ANALYTICS_DISABLED: "true"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        if: ${{ !matrix.alpine }}
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        if: ${{ !matrix.alpine }}
+        with:
+          node-version: 24
+      - name: Python from PyPI
+        if: ${{ !matrix.alpine }}
+        shell: bash
+        run: |
+          python -m venv "$RUNNER_TEMP/venv"
+          PY="$RUNNER_TEMP/venv/bin/python"; [ -x "$PY" ] || PY="$RUNNER_TEMP/venv/Scripts/python.exe"
+          "$PY" -m pip install -q --only-binary polycore-demo "polycore-demo==$PY_VERSION" pytest
+          cd "$RUNNER_TEMP"
+          "$PY" -I "$GITHUB_WORKSPACE/smoke/smoke.py"
+          "$PY" -m pytest "$GITHUB_WORKSPACE/core/tests/python" -p no:cacheprovider -q
+      - name: Node from npm
+        if: ${{ !matrix.alpine }}
+        shell: bash
+        run: |
+          mkdir "$RUNNER_TEMP/app" && cp smoke/smoke.mjs "$RUNNER_TEMP/app" && cd "$RUNNER_TEMP/app"
+          npm init -y >/dev/null && npm pkg set type=module
+          npm install --no-audit --no-fund --registry https://registry.npmjs.org "polycore-demo@$NPM_VERSION"
+          node smoke.mjs
+          cd "$GITHUB_WORKSPACE"
+          TAC_NATIVE="$RUNNER_TEMP/app/node_modules/polycore-demo/native" node --test core/tests/node/*.test.mjs
+      - name: Python and Node from the registries (Alpine)
+        if: ${{ matrix.alpine }}
+        run: |
+          docker run --rm -v "$PWD/smoke:/smoke:ro" -e PY_VERSION -e TAC_ANALYTICS_DISABLED python:3.12-alpine sh -c \
+            'python -m venv /tmp/v && /tmp/v/bin/pip install -q --only-binary polycore-demo "polycore-demo==$PY_VERSION" && cd / && /tmp/v/bin/python -I /smoke/smoke.py'
+          docker run --rm -v "$PWD/smoke:/smoke:ro" -e NPM_VERSION -e TAC_ANALYTICS_DISABLED node:24-alpine sh -c \
+            'mkdir /app && cd /app && npm init -y >/dev/null && npm pkg set type=module && npm install -s --no-audit --no-fund "polycore-demo@$NPM_VERSION" && cp /smoke/smoke.mjs . && node smoke.mjs'
+
+  # Other Python and Node versions, other runtimes (Bun, Deno), AWS Lambda images
+  # and a bundler, each in its own container on both Linux architectures.
+  compat:
+    name: compat (${{ matrix.scenario }}, ${{ matrix.arch }})
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+        scenario: ${{ fromJSON(inputs.scenarios) }}
+    env:
+      PY_VERSION: ${{ inputs.python-version }}
+      NPM_VERSION: ${{ inputs.npm-version }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4
+      - run: smoke/compat.sh ${{ matrix.scenario }}
+
+  # The published files are signed and carry provenance pointing at this repo.
+  signatures:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PY_VERSION: ${{ inputs.python-version }}
+      NPM_VERSION: ${{ inputs.npm-version }}
+    steps:
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6
+        with:
+          node-version: 24
+      - name: npm registry signatures and provenance
+        run: |
+          mkdir app && cd app && npm init -y >/dev/null
+          npm install --no-audit --no-fund "polycore-demo@$NPM_VERSION"
+          npm audit signatures
+          npm view "polycore-demo@$NPM_VERSION" dist.attestations --json
+      - name: PyPI attestations (PEP 740) for every file
+        run: |
+          pip install -q pypi-attestations
+          files=$(curl -s "https://pypi.org/pypi/polycore-demo/$PY_VERSION/json" | python -c "import json,sys; print(' '.join(u['filename'] for u in json.load(sys.stdin)['urls']))")
+          for f in $files; do
+            pypi-attestations verify pypi --repository https://github.com/JacobHuang91/polycore-demo "pypi:$f"
+          done
