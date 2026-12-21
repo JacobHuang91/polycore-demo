@@ -41,27 +41,33 @@ case $scenario in
       echo "{\"type\":\"module\",\"dependencies\":{\"polycore-demo\":\"$NPM_VERSION\"}}" > package.json
       deno install --minimum-dependency-age=0 && deno run -A smoke.mjs' ;;
 
-  # Bundlers: keeping the package external must work. The other setups are probes: each
-  # prints PASS or FAIL with the error, and none fails the job.
+  # Bundlers: keeping the package external must work. The rest are probes that print PASS or
+  # FAIL with the error and never fail the job: the whole SDK, then only its native loader
+  # (smoke/native-entry.mjs), for this version and for 0.3.0-rc.1 (napi-rs's generated loader).
   bundlers)
     docker run --rm --entrypoint sh -v "$here:/smoke:ro" -e NPM_VERSION node:22-slim -c '
-      set -e; mkdir -p /tmp/app && cd /tmp/app && cp /smoke/smoke.mjs .
-      npm init -y >/dev/null && npm pkg set type=module
-      npm install -s --no-audit --no-fund "polycore-demo@$NPM_VERSION" esbuild@0.25 webpack@5 webpack-cli@6 node-loader@2
-      npx esbuild smoke.mjs --bundle --platform=node --format=esm --external:polycore-demo --outfile=out/ext.mjs
-      node out/ext.mjs
+      set -e
+      setup() { # <dir> <version>
+        mkdir -p "$1" && cd "$1" && cp /smoke/smoke.mjs /smoke/native-entry.mjs /smoke/webpack.config.cjs .
+        npm init -y >/dev/null && npm pkg set type=module
+        npm install -s --no-audit --no-fund "polycore-demo@$2" esbuild@0.25 webpack@5 webpack-cli@6 node-loader@2
+      }
       probe() { # <name> <command>
         if out=$(sh -c "$2" 2>&1); then echo "PROBE $1: PASS"; else echo "PROBE $1: FAIL"; fi
-        echo "$out" | tail -n 12 | sed "s/^/  [$1] /"
+        echo "$out" | grep -iE "error|cannot find|not supported|maskPhone|ok" | grep -v "^\s*at " | cut -c1-240 | head -n 4 | sed "s/^/  [$1] /"
       }
-      probe esbuild-inline "npx esbuild smoke.mjs --bundle --platform=node --format=esm --outfile=out/inline/smoke.mjs --log-level=warning && node out/inline/smoke.mjs"
-      probe esbuild-copy "npx esbuild smoke.mjs --bundle --platform=node --format=esm --loader:.node=copy --outdir=out/copy --log-level=warning && ls out/copy && node out/copy/smoke.mjs"
-      cp /smoke/webpack.config.cjs .
-      probe webpack-node-loader "npx webpack --config webpack.config.cjs --no-stats && ls out/webpack && node out/webpack/smoke.mjs"
-      # Same bundles with polycore-demo removed from node_modules: does any still work on its own?
-      rm -rf node_modules/polycore-demo
-      probe esbuild-copy-standalone "node out/copy/smoke.mjs"
-      probe webpack-standalone "node out/webpack/smoke.mjs"
+      bundles() { # <label> <entry>
+        probe "$1 esbuild-inline" "npx esbuild $2 --bundle --platform=node --format=esm --outfile=out/$1-inline/app.mjs --log-level=error && node out/$1-inline/app.mjs"
+        probe "$1 esbuild-copy" "npx esbuild $2 --bundle --platform=node --format=esm --loader:.node=copy --outdir=out/$1-copy --log-level=error && echo copied \$(ls out/$1-copy/*.node 2>/dev/null | wc -l) .node files && node out/$1-copy/*.mjs"
+        probe "$1 webpack-node-loader" "npx webpack --config webpack.config.cjs --entry ./$2 --output-path out/$1-webpack --no-stats && node out/$1-webpack/smoke.mjs"
+      }
+      setup /tmp/app "$NPM_VERSION"
+      npx esbuild smoke.mjs --bundle --platform=node --format=esm --external:polycore-demo --outfile=out/ext.mjs
+      node out/ext.mjs
+      bundles "sdk-$NPM_VERSION" smoke.mjs
+      bundles "loader-$NPM_VERSION" native-entry.mjs
+      setup /tmp/old 0.3.0-rc.1
+      bundles "loader-0.3.0-rc.1" native-entry.mjs
       ' ;;
   *) echo "unknown scenario $scenario"; exit 2 ;;
 esac
