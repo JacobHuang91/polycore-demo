@@ -48,26 +48,26 @@ case $scenario in
     docker run --rm --entrypoint sh -v "$here:/smoke:ro" -e NPM_VERSION node:22-slim -c '
       set -e
       setup() { # <dir> <version>
-        mkdir -p "$1" && cd "$1" && cp /smoke/smoke.mjs /smoke/native-entry.mjs /smoke/webpack.config.cjs .
+        mkdir -p "$1" && cd "$1" && cp /smoke/smoke.mjs /smoke/native-entry.mjs /smoke/webpack.config.cjs . && mkdir -p e/sdk e/loader && cp smoke.mjs e/sdk/app.mjs && sed "s#\\./node_modules#../../node_modules#" native-entry.mjs > e/loader/app.mjs
         npm init -y >/dev/null && npm pkg set type=module
         npm install -s --no-audit --no-fund "polycore-demo@$2" esbuild@0.25 webpack@5 webpack-cli@6 node-loader@2
       }
       probe() { # <name> <command>
         if out=$(sh -c "$2" 2>&1); then echo "PROBE $1: PASS"; else echo "PROBE $1: FAIL"; fi
-        echo "$out" | grep -iE "error|cannot find|not supported|maskPhone|ok" | grep -v "^\s*at " | cut -c1-240 | head -n 4 | sed "s/^/  [$1] /"
+        echo "$out" | grep -iE "error|cannot find|not supported|maskPhone|ok|[.]node" | grep -v "^\s*at " | cut -c1-240 | head -n 4 | sed "s/^/  [$1] /"
       }
       bundles() { # <label> <entry>
         probe "$1 esbuild-inline" "npx esbuild $2 --bundle --platform=node --format=esm --outfile=out/$1-inline/app.mjs --log-level=error && node out/$1-inline/app.mjs"
-        probe "$1 esbuild-copy" "npx esbuild $2 --bundle --platform=node --format=esm --loader:.node=copy --outdir=out/$1-copy --log-level=error && echo copied \$(ls out/$1-copy/*.node 2>/dev/null | wc -l) .node files && node out/$1-copy/*.mjs"
-        probe "$1 webpack-node-loader" "npx webpack --config webpack.config.cjs --entry ./$2 --output-path out/$1-webpack --no-stats && node out/$1-webpack/smoke.mjs"
+        probe "$1 esbuild-copy" "npx esbuild $2 --bundle --platform=node --format=esm --loader:.node=copy --outdir=out/$1-copy --out-extension:.js=.mjs --log-level=error && ls out/$1-copy | tr \"\\n\" \" \" && node out/$1-copy/app.mjs"
+        probe "$1 webpack-node-loader" "ENTRY=./$2 OUT=out/$1-webpack npx webpack --config webpack.config.cjs --no-stats && ls out/$1-webpack | tr \"\\n\" \" \" && node out/$1-webpack/app.mjs"
       }
       setup /tmp/app "$NPM_VERSION"
       npx esbuild smoke.mjs --bundle --platform=node --format=esm --external:polycore-demo --outfile=out/ext.mjs
       node out/ext.mjs
-      bundles "sdk-$NPM_VERSION" smoke.mjs
-      bundles "loader-$NPM_VERSION" native-entry.mjs
+      bundles "sdk-$NPM_VERSION" e/sdk/app.mjs
+      bundles "loader-$NPM_VERSION" e/loader/app.mjs
       setup /tmp/old 0.3.0-rc.1
-      bundles "loader-0.3.0-rc.1" native-entry.mjs
+      bundles "loader-0.3.0-rc.1" e/loader/app.mjs
       ' ;;
   *) echo "unknown scenario $scenario"; exit 2 ;;
 esac
