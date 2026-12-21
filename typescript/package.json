@@ -1,6 +1,6 @@
 {
   "name": "polycore-demo",
-  "version": "0.3.0-rc.1",
+  "version": "0.3.0-rc.2",
   "description": "Publish rehearsal of the twilio-agent-connect monorepo with the Rust core (not the real package; use twilio-agent-connect)",
   "type": "module",
   "main": "./dist/index.js",
