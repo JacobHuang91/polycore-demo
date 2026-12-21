@@ -54,7 +54,7 @@ case $scenario in
       }
       probe() { # <name> <command>
         if out=$(sh -c "$2" 2>&1); then echo "PROBE $1: PASS"; else echo "PROBE $1: FAIL"; fi
-        echo "$out" | grep -iE "error|cannot find|not supported|maskPhone|ok|[.]node" | grep -v "^\s*at " | cut -c1-240 | head -n 4 | sed "s/^/  [$1] /"
+        echo "$out" | grep -iE "error|cannot find|not supported|maskPhone|ok|[.]node" | grep -v "^\s*at " | awk "length < 300" | head -n 6 | sed "s/^/  [$1] /"
       }
       bundles() { # <label> <entry>
         probe "$1 esbuild-inline" "npx esbuild $2 --bundle --platform=node --format=esm --outfile=out/$1-inline/app.mjs --log-level=error && node out/$1-inline/app.mjs"
