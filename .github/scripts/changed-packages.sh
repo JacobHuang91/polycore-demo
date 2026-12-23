@@ -11,6 +11,7 @@ set -euo pipefail
 
 base="${1:-}"
 core=false python=false typescript=false aws=false microsoft=false google=false
+conformance=false
 all=false
 
 if [ -z "$base" ] || [[ "$base" =~ ^0+$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
@@ -23,6 +24,7 @@ else
     case "$f" in
       .github/workflows/* | .github/scripts/* | .github/actions/*) all=true ;;
       core/*) core=true python=true typescript=true ;;
+      conformance/*) conformance=true ;;
       python/*) python=true ;;
       typescript/*) typescript=true ;;
       partners/aws/*) aws=true ;;
@@ -34,6 +36,11 @@ fi
 
 if [ "$all" = true ]; then
   core=true python=true typescript=true aws=true microsoft=true google=true
+  conformance=true
+fi
+# Conformance runs both SDKs, so any change that rebuilds one runs it too.
+if [ "$core" = true ] || [ "$python" = true ] || [ "$typescript" = true ]; then
+  conformance=true
 fi
 
 echo "core=$core"
@@ -42,3 +49,4 @@ echo "typescript=$typescript"
 echo "aws=$aws"
 echo "microsoft=$microsoft"
 echo "google=$google"
+echo "conformance=$conformance"

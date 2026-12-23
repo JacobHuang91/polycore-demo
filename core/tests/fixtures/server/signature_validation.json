@@ -1,0 +1,372 @@
+[
+  {
+    "name": "no proxy headers",
+    "fn": "webhook_url",
+    "parts": {
+      "forwarded_proto": null,
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "http",
+      "netloc": "10.0.0.5:8000",
+      "path": "/twiml",
+      "query": ""
+    },
+    "expected": "http://tac.example.com/twiml"
+  },
+  {
+    "name": "https behind proxy",
+    "fn": "webhook_url",
+    "parts": {
+      "forwarded_proto": "https",
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "http",
+      "netloc": "10.0.0.5:8000",
+      "path": "/twiml",
+      "query": ""
+    },
+    "expected": "https://tac.example.com/twiml"
+  },
+  {
+    "name": "forwarded host",
+    "fn": "webhook_url",
+    "parts": {
+      "forwarded_proto": "https",
+      "forwarded_host": "pub.example.com",
+      "host": "tac.example.com",
+      "scheme": "http",
+      "netloc": "10.0.0.5:8000",
+      "path": "/twiml",
+      "query": ""
+    },
+    "expected": "https://pub.example.com/twiml"
+  },
+  {
+    "name": "several hops",
+    "fn": "webhook_url",
+    "parts": {
+      "forwarded_proto": "https, http",
+      "forwarded_host": " a.example.com , b",
+      "host": "tac.example.com",
+      "scheme": "http",
+      "netloc": "10.0.0.5:8000",
+      "path": "/twiml",
+      "query": ""
+    },
+    "expected": "https://a.example.com/twiml"
+  },
+  {
+    "name": "empty forwarded proto",
+    "fn": "webhook_url",
+    "parts": {
+      "forwarded_proto": "",
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "http",
+      "netloc": "10.0.0.5:8000",
+      "path": "/twiml",
+      "query": ""
+    },
+    "expected": "http://tac.example.com/twiml"
+  },
+  {
+    "name": "no host header",
+    "fn": "webhook_url",
+    "parts": {
+      "forwarded_proto": null,
+      "forwarded_host": null,
+      "host": null,
+      "scheme": "http",
+      "netloc": "10.0.0.5:8000",
+      "path": "/twiml",
+      "query": ""
+    },
+    "expected": "http://10.0.0.5:8000/twiml"
+  },
+  {
+    "name": "query kept raw",
+    "fn": "webhook_url",
+    "parts": {
+      "forwarded_proto": "https",
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "http",
+      "netloc": "10.0.0.5:8000",
+      "path": "/twiml",
+      "query": "bodySHA256=abc%2B&x=a+b"
+    },
+    "expected": "https://tac.example.com/twiml?bodySHA256=abc%2B&x=a+b"
+  },
+  {
+    "name": "https server, no proxy",
+    "fn": "webhook_url",
+    "parts": {
+      "forwarded_proto": null,
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "https",
+      "netloc": "tac.example.com",
+      "path": "/twiml",
+      "query": ""
+    },
+    "expected": "https://tac.example.com/twiml"
+  },
+  {
+    "name": "no proxy headers",
+    "fn": "websocket_url_and_params",
+    "parts": {
+      "forwarded_proto": null,
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": ""
+    },
+    "expected": {
+      "url": "ws://tac.example.com/ws",
+      "params": []
+    }
+  },
+  {
+    "name": "no proxy headers",
+    "fn": "raw_websocket_url",
+    "parts": {
+      "forwarded_proto": null,
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": ""
+    },
+    "expected": "ws://tac.example.com/ws"
+  },
+  {
+    "name": "https proxy becomes wss",
+    "fn": "websocket_url_and_params",
+    "parts": {
+      "forwarded_proto": "https",
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": ""
+    },
+    "expected": {
+      "url": "wss://tac.example.com/ws",
+      "params": []
+    }
+  },
+  {
+    "name": "https proxy becomes wss",
+    "fn": "raw_websocket_url",
+    "parts": {
+      "forwarded_proto": "https",
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": ""
+    },
+    "expected": "wss://tac.example.com/ws"
+  },
+  {
+    "name": "http proxy becomes ws",
+    "fn": "websocket_url_and_params",
+    "parts": {
+      "forwarded_proto": "http",
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": ""
+    },
+    "expected": {
+      "url": "ws://tac.example.com/ws",
+      "params": []
+    }
+  },
+  {
+    "name": "http proxy becomes ws",
+    "fn": "raw_websocket_url",
+    "parts": {
+      "forwarded_proto": "http",
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": ""
+    },
+    "expected": "ws://tac.example.com/ws"
+  },
+  {
+    "name": "other proxy scheme kept",
+    "fn": "websocket_url_and_params",
+    "parts": {
+      "forwarded_proto": "wss",
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": ""
+    },
+    "expected": {
+      "url": "wss://tac.example.com/ws",
+      "params": []
+    }
+  },
+  {
+    "name": "other proxy scheme kept",
+    "fn": "raw_websocket_url",
+    "parts": {
+      "forwarded_proto": "wss",
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": ""
+    },
+    "expected": "wss://tac.example.com/ws"
+  },
+  {
+    "name": "forwarded host",
+    "fn": "websocket_url_and_params",
+    "parts": {
+      "forwarded_proto": "https",
+      "forwarded_host": "pub.example.com",
+      "host": "tac.example.com",
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": ""
+    },
+    "expected": {
+      "url": "wss://pub.example.com/ws",
+      "params": []
+    }
+  },
+  {
+    "name": "forwarded host",
+    "fn": "raw_websocket_url",
+    "parts": {
+      "forwarded_proto": "https",
+      "forwarded_host": "pub.example.com",
+      "host": "tac.example.com",
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": ""
+    },
+    "expected": "wss://pub.example.com/ws"
+  },
+  {
+    "name": "no host header uses server",
+    "fn": "websocket_url_and_params",
+    "parts": {
+      "forwarded_proto": null,
+      "forwarded_host": null,
+      "host": null,
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": ""
+    },
+    "expected": {
+      "url": "ws://10.0.0.5:8000/ws",
+      "params": []
+    }
+  },
+  {
+    "name": "no host header uses server",
+    "fn": "raw_websocket_url",
+    "parts": {
+      "forwarded_proto": null,
+      "forwarded_host": null,
+      "host": null,
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": ""
+    },
+    "expected": "ws://10.0.0.5:8000/ws"
+  },
+  {
+    "name": "query becomes params",
+    "fn": "websocket_url_and_params",
+    "parts": {
+      "forwarded_proto": "https",
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": "a=1&b=x+y&a=2&c=&d&e=%E2%9C%93&f=%zz"
+    },
+    "expected": {
+      "url": "wss://tac.example.com/ws",
+      "params": [
+        [
+          "a",
+          "1"
+        ],
+        [
+          "b",
+          "x y"
+        ],
+        [
+          "e",
+          "✓"
+        ],
+        [
+          "f",
+          "%zz"
+        ]
+      ]
+    }
+  },
+  {
+    "name": "query becomes params",
+    "fn": "raw_websocket_url",
+    "parts": {
+      "forwarded_proto": "https",
+      "forwarded_host": null,
+      "host": "tac.example.com",
+      "scheme": "ws",
+      "netloc": "10.0.0.5:8000",
+      "path": "/ws",
+      "query": "a=1&b=x+y&a=2&c=&d&e=%E2%9C%93&f=%zz"
+    },
+    "expected": "wss://tac.example.com/ws?a=1&b=x+y&a=2&c=&d&e=%E2%9C%93&f=%zz"
+  },
+  {
+    "fn": "websocket_host",
+    "forwarded_host": null,
+    "host": "tac.example.com",
+    "expected": "tac.example.com"
+  },
+  {
+    "fn": "websocket_host",
+    "forwarded_host": "pub.example.com, x",
+    "host": "tac",
+    "expected": "pub.example.com"
+  },
+  {
+    "fn": "websocket_host",
+    "forwarded_host": null,
+    "host": null,
+    "expected": ""
+  },
+  {
+    "fn": "websocket_host",
+    "forwarded_host": "",
+    "host": "",
+    "expected": ""
+  }
+]

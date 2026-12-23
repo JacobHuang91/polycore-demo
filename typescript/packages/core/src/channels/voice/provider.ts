@@ -15,10 +15,7 @@ import type { InitiateVoiceConversationResult } from '../../types/conversation';
 import type { BaseChannelOptions } from '../base';
 import type { VoiceChannel } from './channel';
 import { resolveOutboundSender } from '../../util/outbound-sender';
-
-// SIP and Twilio Client calls address the agent with a URI, not a phone
-// number, so `phoneNumbers` can't vouch for them either way.
-const NON_PHONE_ADDRESS_PREFIXES = ['sip:', 'client:'];
+import { isUnconfiguredDialedNumber as coreIsUnconfiguredDialedNumber } from '#native';
 
 /**
  * Whether `dialed` is a phone number outside the configured `phoneNumbers`.
@@ -29,10 +26,9 @@ export function isUnconfiguredDialedNumber(
   dialed: string | undefined,
   phoneNumbers: readonly string[]
 ): boolean {
-  if (!dialed) return false;
-  const lower = dialed.toLowerCase();
-  if (NON_PHONE_ADDRESS_PREFIXES.some(prefix => lower.startsWith(prefix))) return false;
-  return !phoneNumbers.includes(dialed);
+  // The Rust core decides (tac_core::channels::voice::provider). SIP and
+  // Twilio Client calls address the agent with a URI, so they pass.
+  return coreIsUnconfiguredDialedNumber(dialed, [...phoneNumbers]);
 }
 
 /**

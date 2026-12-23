@@ -1,6 +1,6 @@
-import VoiceResponse from 'twilio/lib/twiml/VoiceResponse.js';
+import { mediaStreamsTwiml } from '#native';
 import type { VoiceTwiMLOptionsMediaStreams } from '../../../types/index';
-import { TwiMLBuilderBase, stringifyParameterValue } from '../twiml';
+import { TwiMLBuilderBase, coreTwimlOptionsJson } from '../twiml';
 
 /**
  * The slice of a Media Streams provider's config this builder reads. Declared
@@ -31,49 +31,9 @@ export function generateStreamTwiml(
   websocketUrl?: string,
   options?: VoiceTwiMLOptionsMediaStreams
 ): string {
-  const resolved = websocketUrl ?? options?.websocketUrl;
-  if (!resolved || !resolved.trim()) {
-    throw new Error(
-      'generateStreamTwiml requires a WebSocket URL — pass it positionally or ' +
-        'set options.websocketUrl.'
-    );
-  }
-
-  const response = new VoiceResponse();
-
-  // <Connect> takes its attributes at construction so they land in the opening
-  // tag; only action/method belong here, the rest are <Stream> attributes.
-  const connectAttrs: Record<string, unknown> = {};
-  if (options?.actionUrl) {
-    connectAttrs.action = options.actionUrl;
-  }
-  if (options?.actionMethod) {
-    connectAttrs.method = options.actionMethod;
-  }
-  const connect = response.connect(connectAttrs);
-
-  const streamAttrs: Record<string, unknown> = { url: resolved };
-  if (options?.name) {
-    streamAttrs.name = options.name;
-  }
-  if (options?.statusCallback) {
-    streamAttrs.statusCallback = options.statusCallback;
-  }
-  if (options?.statusCallbackMethod) {
-    streamAttrs.statusCallbackMethod = options.statusCallbackMethod;
-  }
-  const stream = connect.stream(streamAttrs);
-
-  // Emit custom parameters as <Parameter> children, skipping null/undefined.
-  if (options?.customParameters) {
-    for (const [name, value] of Object.entries(options.customParameters)) {
-      if (value !== null && value !== undefined) {
-        stream.parameter({ name, value: stringifyParameterValue(value) });
-      }
-    }
-  }
-
-  return response.toString();
+  // The XML is written by the Rust core (tac_core::channels::voice::
+  // media_streams::twiml), the same code the Python SDK runs.
+  return mediaStreamsTwiml(websocketUrl, options ? coreTwimlOptionsJson(options) : undefined);
 }
 
 /** Per-call inputs to {@link TwiMLBuilderMediaStreams.build}. */

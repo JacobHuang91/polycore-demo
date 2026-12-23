@@ -17,6 +17,8 @@ from fastapi.responses import JSONResponse
 from starlette.exceptions import WebSocketException
 from twilio.request_validator import RequestValidator
 
+from tac import _tac_core as _core  # Rust core, compiled into this package
+
 logger = logging.getLogger(__name__)
 
 _FORBIDDEN_BODY = {"error": "Invalid webhook signature"}
@@ -188,28 +190,26 @@ def _build_url(request: Request) -> str:
     """Build the full URL from request, handling proxy headers.
 
     When behind a proxy (like ngrok), the request URL may have incorrect scheme
-    or host. This function checks X-Forwarded-Proto and X-Forwarded-Host headers
-    to reconstruct the original URL that Twilio signed.
-
-    Handles comma-separated values in X-Forwarded-* headers when requests
-    traverse multiple proxies (e.g., CloudFlare -> ALB -> k8s ingress).
+    or host. X-Forwarded-Proto and X-Forwarded-Host (first value when several
+    proxies append theirs, e.g. CloudFlare -> ALB -> k8s ingress) give the
+    original URL that Twilio signed. Rebuilt by the core
+    (tac_core::server::signature_validation).
     """
-    proto_header = request.headers.get("X-Forwarded-Proto") or request.url.scheme
-    proto = proto_header.split(",")[0].strip()
-
-    host_header = (
-        request.headers.get("X-Forwarded-Host") or request.headers.get("Host") or request.url.netloc
-    )
-    host = host_header.split(",")[0].strip()
-
-    path = request.url.path
-    query = request.url.query
-
-    url = f"{proto}://{host}{path}"
-    if query:
-        url = f"{url}?{query}"
-
+    url: str = _core.webhook_url(**_request_parts(request, request.url.path))
     return url
+
+
+def _request_parts(request: Request | WebSocket, path: str) -> dict[str, Any]:
+    """The pieces of a request the core rebuilds the signed URL from."""
+    return {
+        "forwarded_proto": request.headers.get("X-Forwarded-Proto"),
+        "forwarded_host": request.headers.get("X-Forwarded-Host"),
+        "host": request.headers.get("Host"),
+        "scheme": request.url.scheme,
+        "netloc": request.url.netloc,
+        "path": path,
+        "query": request.url.query,
+    }
 
 
 def _build_websocket_url_and_params(websocket: WebSocket) -> tuple[str, dict[str, str]]:
@@ -218,35 +218,18 @@ def _build_websocket_url_and_params(websocket: WebSocket) -> tuple[str, dict[str
     Twilio signs the wss:// URL it connects to. Query parameters are passed
     separately in the params dict for signature computation (not appended to the URL).
     When behind a proxy (like ngrok), X-Forwarded-Proto reports 'https' but Twilio
-    signed 'wss://', so we convert https->wss and http->ws.
+    signed 'wss://', so https becomes wss and http ws. Rebuilt by the core.
     """
-    url = f"{_websocket_origin(websocket)}{websocket.url.path}"
-
-    # Query params are included as params dict, not in the URL
-    params: dict[str, str] = {}
-    query = websocket.url.query
-    if query:
-        parsed = parse_qs(query)
-        params = {k: v[0] for k, v in parsed.items()}
-
-    return url, params
-
-
-def _websocket_origin(websocket: WebSocket) -> str:
-    """The scheme and host Twilio connected to, from proxy headers when present."""
-    proto_header = websocket.headers.get("X-Forwarded-Proto")
-    if proto_header:
-        proto = _http_scheme_to_ws(proto_header.split(",")[0].strip())
-    else:
-        proto = websocket.url.scheme
-
-    return f"{proto}://{_websocket_host(websocket) or websocket.url.netloc}"
+    url, params = _core.websocket_url_and_params(**_request_parts(websocket, websocket.url.path))
+    return url, dict(params)
 
 
 def _websocket_host(websocket: WebSocket) -> str:
     """The host Twilio connected to, from X-Forwarded-Host or Host; empty if neither is set."""
-    header = websocket.headers.get("X-Forwarded-Host") or websocket.headers.get("Host") or ""
-    return header.split(",")[0].strip()
+    host: str = _core.websocket_host(
+        websocket.headers.get("X-Forwarded-Host"), websocket.headers.get("Host")
+    )
+    return host
 
 
 def _raw_websocket_url(websocket: WebSocket) -> str:
@@ -254,12 +237,7 @@ def _raw_websocket_url(websocket: WebSocket) -> str:
     signs it; `websocket.url.path` is percent-decoded."""
     raw_path = websocket.scope.get("raw_path")
     path = raw_path.decode("latin-1") if raw_path else websocket.url.path
-    query = websocket.scope.get("query_string", b"").decode("latin-1")
-    url = f"{_websocket_origin(websocket)}{path}"
-    return f"{url}?{query}" if query else url
-
-
-def _http_scheme_to_ws(scheme: str) -> str:
-    """Convert HTTP scheme to WebSocket equivalent for URL reconstruction."""
-    mapping = {"https": "wss", "http": "ws"}
-    return mapping.get(scheme, scheme)
+    parts = _request_parts(websocket, path)
+    parts["query"] = websocket.scope.get("query_string", b"").decode("latin-1")
+    url: str = _core.raw_websocket_url(**parts)
+    return url

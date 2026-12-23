@@ -1,0 +1,227 @@
+[
+  {
+    "name": "defaults",
+    "websocket_url": "wss://h/ws",
+    "options": null,
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay url=\"wss://h/ws\" /></Connect></Response>"
+  },
+  {
+    "name": "url from options",
+    "websocket_url": null,
+    "options": {
+      "websocket_url": "wss://h/opt"
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay url=\"wss://h/opt\" /></Connect></Response>"
+  },
+  {
+    "name": "argument wins over options",
+    "websocket_url": "wss://h/arg",
+    "options": {
+      "websocket_url": "wss://h/opt"
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay url=\"wss://h/arg\" /></Connect></Response>"
+  },
+  {
+    "name": "no url",
+    "websocket_url": null,
+    "options": null,
+    "error": "generate_twiml requires a WebSocket URL — pass it positionally or set options.websocket_url."
+  },
+  {
+    "name": "whitespace url",
+    "websocket_url": "   ",
+    "options": null,
+    "error": "generate_twiml requires a WebSocket URL — pass it positionally or set options.websocket_url."
+  },
+  {
+    "name": "action and greeting",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "action_url": "https://h/act",
+      "welcome_greeting": "Hi!"
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect action=\"https://h/act\"><ConversationRelay url=\"wss://h/ws\" welcomeGreeting=\"Hi!\" /></Connect></Response>"
+  },
+  {
+    "name": "empty action is left out",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "action_url": ""
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay url=\"wss://h/ws\" /></Connect></Response>"
+  },
+  {
+    "name": "every attribute type",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "welcome_greeting": "Hello",
+      "welcome_greeting_interruptible": "speech",
+      "language": "en-US",
+      "tts_language": "en-US",
+      "transcription_language": "en-US",
+      "voice": "en-US-Journey-O",
+      "tts_provider": "google",
+      "transcription_provider": "deepgram",
+      "speech_model": "nova-3-general",
+      "elevenlabs_text_normalization": "on",
+      "eot_threshold": 0.7,
+      "partial_prompts": true,
+      "deepgram_smart_format": false,
+      "speech_timeout": 5,
+      "interrupt_sensitivity": "high",
+      "report_input_during_agent_speech": "speech",
+      "ignore_backchannel": true,
+      "preemptible": false,
+      "dtmf_detection": true,
+      "hints": "Twilio,TAC",
+      "events": "all",
+      "debug": "debugging",
+      "intelligence_service": "GA123"
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay debug=\"debugging\" deepgramSmartFormat=\"false\" dtmfDetection=\"true\" elevenlabsTextNormalization=\"on\" eotThreshold=\"0.7\" events=\"all\" hints=\"Twilio,TAC\" ignoreBackchannel=\"true\" intelligenceService=\"GA123\" interruptSensitivity=\"high\" language=\"en-US\" partialPrompts=\"true\" preemptible=\"false\" reportInputDuringAgentSpeech=\"speech\" speechModel=\"nova-3-general\" speechTimeout=\"5\" transcriptionLanguage=\"en-US\" transcriptionProvider=\"deepgram\" ttsLanguage=\"en-US\" ttsProvider=\"google\" url=\"wss://h/ws\" voice=\"en-US-Journey-O\" welcomeGreeting=\"Hello\" welcomeGreetingInterruptible=\"speech\" /></Connect></Response>"
+  },
+  {
+    "name": "speech_timeout auto",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "speech_timeout": "auto"
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay speechTimeout=\"auto\" url=\"wss://h/ws\" /></Connect></Response>"
+  },
+  {
+    "name": "whole-number float",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "eot_threshold": 1.0
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay eotThreshold=\"1.0\" url=\"wss://h/ws\" /></Connect></Response>"
+  },
+  {
+    "name": "interruptible true",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "interruptible": true
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay interruptible=\"any\" url=\"wss://h/ws\" /></Connect></Response>"
+  },
+  {
+    "name": "interruptible false",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "interruptible": false
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay interruptible=\"none\" url=\"wss://h/ws\" /></Connect></Response>"
+  },
+  {
+    "name": "interruptible enum",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "interruptible": "dtmf"
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay interruptible=\"dtmf\" url=\"wss://h/ws\" /></Connect></Response>"
+  },
+  {
+    "name": "conversation_id drops configuration",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "conversation_configuration": "conv_configuration_1",
+      "conversation_id": "conv_1"
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay conversationId=\"conv_1\" url=\"wss://h/ws\" /></Connect></Response>"
+  },
+  {
+    "name": "empty conversation_id keeps configuration",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "conversation_configuration": "conv_configuration_1",
+      "conversation_id": ""
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay conversationConfiguration=\"conv_configuration_1\" url=\"wss://h/ws\" /></Connect></Response>"
+  },
+  {
+    "name": "escaping",
+    "websocket_url": "wss://h/ws?a=1&b=2",
+    "options": {
+      "welcome_greeting": "Say \"hi\" <now> & 'then'\nline two\ttab\rcr"
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay url=\"wss://h/ws?a=1&amp;b=2\" welcomeGreeting=\"Say &quot;hi&quot; &lt;now&gt; &amp; 'then'&#10;line two&#09;tab&#13;cr\" /></Connect></Response>"
+  },
+  {
+    "name": "non-ASCII",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "welcome_greeting": "¡Hola! 你好 👋"
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay url=\"wss://h/ws\" welcomeGreeting=\"¡Hola! 你好 👋\" /></Connect></Response>"
+  },
+  {
+    "name": "languages",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "languages": [
+        {
+          "code": "en-US",
+          "voice": "v1",
+          "tts_provider": "google"
+        },
+        {
+          "code": "es-MX",
+          "transcription_provider": "deepgram",
+          "speech_model": "nova-3"
+        },
+        {
+          "code": "multi"
+        }
+      ]
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay url=\"wss://h/ws\"><Language code=\"en-US\" ttsProvider=\"google\" voice=\"v1\" /><Language code=\"es-MX\" speechModel=\"nova-3\" transcriptionProvider=\"deepgram\" /><Language code=\"multi\" /></ConversationRelay></Connect></Response>"
+  },
+  {
+    "name": "custom parameters",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "custom_parameters": {
+        "zeta": "last",
+        "alpha": "first",
+        "flag": true,
+        "off": false,
+        "count": 3,
+        "ratio": 1.5,
+        "whole": 2.0,
+        "skip": null,
+        "nested": {
+          "k": "v",
+          "n": [
+            1,
+            null
+          ]
+        },
+        "quote": "O'Brien",
+        "xml": "<a & b>"
+      }
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay url=\"wss://h/ws\"><Parameter name=\"zeta\" value=\"last\" /><Parameter name=\"alpha\" value=\"first\" /><Parameter name=\"flag\" value=\"True\" /><Parameter name=\"off\" value=\"False\" /><Parameter name=\"count\" value=\"3\" /><Parameter name=\"ratio\" value=\"1.5\" /><Parameter name=\"whole\" value=\"2.0\" /><Parameter name=\"nested\" value=\"{'k': 'v', 'n': [1, None]}\" /><Parameter name=\"quote\" value=\"O'Brien\" /><Parameter name=\"xml\" value=\"&lt;a &amp; b&gt;\" /></ConversationRelay></Connect></Response>"
+  },
+  {
+    "name": "extra attributes",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "extra": {
+        "new_attr": "x",
+        "camelAttr": true,
+        "num": 2
+      }
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay camelAttr=\"true\" newAttr=\"x\" num=\"2\" url=\"wss://h/ws\" /></Connect></Response>"
+  },
+  {
+    "name": "extra overrides url",
+    "websocket_url": "wss://h/ws",
+    "options": {
+      "extra": {
+        "url": "wss://other/ws"
+      }
+    },
+    "expected": "<?xml version=\"1.0\" encoding=\"UTF-8\"?><Response><Connect><ConversationRelay url=\"wss://other/ws\" /></Connect></Response>"
+  }
+]

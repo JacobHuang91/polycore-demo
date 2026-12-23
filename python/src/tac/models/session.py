@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import TYPE_CHECKING
 
 from pydantic import BaseModel, ConfigDict, Field, PrivateAttr
 
+from tac import _tac_core as _core  # Rust core, compiled into this package
 from tac.models.handoff import PendingHandoffData
 from tac.models.memory import ProfileResponse
 
@@ -116,32 +118,14 @@ class ConversationSession(BaseModel):
         """
         if not self.profile or not self.profile.traits:
             return None
-
-        # Apply trait group filtering if specified
-        if trait_groups is not None:
-            filtered_traits = {
-                key: value
-                for key, value in self.profile.traits.items()
-                if key in trait_groups and value is not None
-            }
-        else:
-            # No filtering - include all traits
-            filtered_traits = {
-                key: value for key, value in self.profile.traits.items() if value is not None
-            }
-
-        if not filtered_traits:
-            return None
-
-        lines = [
-            "## Customer Profile",
-            "Information about this customer:",
-        ]
-
-        for key, value in filtered_traits.items():
-            lines.append(f"- {key}: {value}")
-
-        return "\n".join(lines)
+        # Written by the core (tac_core::adapters::prompt_builder).
+        section: str | None = _core.profile_prompt(
+            json.dumps(
+                {"profile_traits": self.profile.traits, "trait_groups": trait_groups},
+                default=str,
+            )
+        )
+        return section
 
     async def conversation_metadata(self) -> dict[str, str]:
         """The metadata stored on this conversation in Conversation Orchestrator.

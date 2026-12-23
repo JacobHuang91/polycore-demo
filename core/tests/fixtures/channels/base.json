@@ -1,0 +1,89 @@
+[
+  {
+    "name": "requested in allowlist",
+    "fn": "resolve_outbound_from",
+    "requested": "+15550002",
+    "allowlist": [
+      "+15550001",
+      "+15550002"
+    ],
+    "default": "+15550001",
+    "channel": "sms",
+    "expected": "+15550002"
+  },
+  {
+    "name": "requested not in allowlist",
+    "fn": "resolve_outbound_from",
+    "requested": "+15559999",
+    "allowlist": [
+      "+15550001",
+      "+15550002"
+    ],
+    "default": "+15550001",
+    "channel": "sms",
+    "error": {
+      "type": "ValueError",
+      "message": "from_ '+15559999' is not a configured sms sender; configured senders: ['+15550001', '+15550002']"
+    }
+  },
+  {
+    "name": "empty allowlist",
+    "fn": "resolve_outbound_from",
+    "requested": "+15559999",
+    "allowlist": [],
+    "default": null,
+    "channel": "sms",
+    "error": {
+      "type": "ValueError",
+      "message": "from_ '+15559999' is not a configured sms sender; configured senders: []"
+    }
+  },
+  {
+    "name": "no request uses default",
+    "fn": "resolve_outbound_from",
+    "requested": null,
+    "allowlist": [
+      "+15550001"
+    ],
+    "default": "+15550001",
+    "channel": "sms",
+    "expected": "+15550001"
+  },
+  {
+    "name": "no request and no default",
+    "fn": "resolve_outbound_from",
+    "requested": null,
+    "allowlist": [],
+    "default": null,
+    "channel": "sms",
+    "error": {
+      "type": "RuntimeError",
+      "message": "No default sender configured for sms."
+    }
+  },
+  {
+    "name": "empty string request",
+    "fn": "resolve_outbound_from",
+    "requested": "",
+    "allowlist": [
+      "+15550001"
+    ],
+    "default": "+15550001",
+    "channel": "sms",
+    "error": {
+      "type": "ValueError",
+      "message": "from_ '' is not a configured sms sender; configured senders: ['+15550001']"
+    }
+  },
+  {
+    "name": "quote in sender",
+    "fn": "resolve_outbound_from",
+    "requested": "it's",
+    "allowlist": [
+      "it's"
+    ],
+    "default": null,
+    "channel": "sms",
+    "expected": "it's"
+  }
+]

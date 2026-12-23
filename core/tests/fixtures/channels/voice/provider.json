@@ -1,0 +1,83 @@
+[
+  {
+    "fn": "is_unconfigured_dialed_number",
+    "dialed": "+15550001",
+    "phone_numbers": [
+      "+15550001",
+      "+15550002"
+    ],
+    "expected": false
+  },
+  {
+    "fn": "is_unconfigured_dialed_number",
+    "dialed": "+15559999",
+    "phone_numbers": [
+      "+15550001",
+      "+15550002"
+    ],
+    "expected": true
+  },
+  {
+    "fn": "is_unconfigured_dialed_number",
+    "dialed": null,
+    "phone_numbers": [
+      "+15550001",
+      "+15550002"
+    ],
+    "expected": false
+  },
+  {
+    "fn": "is_unconfigured_dialed_number",
+    "dialed": "",
+    "phone_numbers": [
+      "+15550001",
+      "+15550002"
+    ],
+    "expected": false
+  },
+  {
+    "fn": "is_unconfigured_dialed_number",
+    "dialed": "sip:agent@example.com",
+    "phone_numbers": [
+      "+15550001",
+      "+15550002"
+    ],
+    "expected": false
+  },
+  {
+    "fn": "is_unconfigured_dialed_number",
+    "dialed": "SIP:agent@example.com",
+    "phone_numbers": [
+      "+15550001",
+      "+15550002"
+    ],
+    "expected": false
+  },
+  {
+    "fn": "is_unconfigured_dialed_number",
+    "dialed": "client:agent",
+    "phone_numbers": [
+      "+15550001",
+      "+15550002"
+    ],
+    "expected": false
+  },
+  {
+    "fn": "is_unconfigured_dialed_number",
+    "dialed": "Client:Agent",
+    "phone_numbers": [
+      "+15550001",
+      "+15550002"
+    ],
+    "expected": false
+  },
+  {
+    "fn": "is_unconfigured_dialed_number",
+    "dialed": "15550001",
+    "phone_numbers": [
+      "+15550001",
+      "+15550002"
+    ],
+    "expected": true
+  }
+]

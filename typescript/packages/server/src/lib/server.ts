@@ -11,6 +11,13 @@ import websocket from '@fastify/websocket';
 import gracefulShutdown from 'fastify-graceful-shutdown';
 import type { WebSocket } from 'ws';
 import twilio from 'twilio';
+import {
+  rawWebsocketUrl,
+  webhookUrl,
+  websocketHost,
+  websocketUrlAndParams,
+  type RequestParts,
+} from '#native';
 
 import {
   twiMLRequestFromForm,
@@ -477,24 +484,47 @@ export class TACServer {
     }
   }
 
-  private getForwardedProto(request: FastifyRequest): string {
-    const raw = request.headers['x-forwarded-proto'] as string | undefined;
-    return raw?.split(',')[0]?.trim() || 'https';
+  /** A request header's value as received, or undefined when absent. */
+  private header(request: FastifyRequest, name: string): string | undefined {
+    const value = request.headers[name];
+    return Array.isArray(value) ? value[0] : value;
   }
 
+  /** The host Twilio connected to, from X-Forwarded-Host or Host; empty if neither is set. */
   private getForwardedHost(request: FastifyRequest): string {
-    const raw = (request.headers['x-forwarded-host'] as string | undefined) || request.headers.host;
-    return raw?.split(',')[0]?.trim() || '';
+    return websocketHost(this.header(request, 'x-forwarded-host'), request.headers.host);
   }
 
   /**
-   * Get the full URL for webhook validation
-   * Handles X-Forwarded-* headers for proxy/ngrok scenarios
+   * The pieces of a request the Rust core rebuilds the signed URL from
+   * (tac_core::server::signature_validation), the same code the Python SDK runs.
+   *
+   * The path is percent-decoded, as Python's `request.url.path`, unless `raw`.
    */
+  private requestParts(
+    request: FastifyRequest,
+    options: { websocket: boolean; raw: boolean }
+  ): RequestParts {
+    const [rawPath = '', query = ''] = splitOnce(request.url, '?');
+    const scheme = request.protocol;
+    const parts: RequestParts = {
+      scheme: options.websocket ? (scheme === 'https' ? 'wss' : 'ws') : scheme,
+      netloc: request.host,
+      path: options.raw ? rawPath : decodePath(rawPath),
+      query,
+    };
+    const forwardedProto = this.header(request, 'x-forwarded-proto');
+    const forwardedHost = this.header(request, 'x-forwarded-host');
+    const host = request.headers.host;
+    if (forwardedProto !== undefined) parts.forwardedProto = forwardedProto;
+    if (forwardedHost !== undefined) parts.forwardedHost = forwardedHost;
+    if (host !== undefined) parts.host = host;
+    return parts;
+  }
+
+  /** The URL Twilio signed for an HTTP webhook, behind proxies too. */
   private getWebhookUrl(request: FastifyRequest): string {
-    const proto = this.getForwardedProto(request);
-    const host = this.getForwardedHost(request);
-    return `${proto}://${host}${request.url}`;
+    return webhookUrl(this.requestParts(request, { websocket: false, raw: false }));
   }
 
   /**
@@ -737,27 +767,25 @@ export class TACServer {
    */
   private isValidWebSocketSignature(
     request: FastifyRequest,
-    host: string,
     authToken: string,
     acceptFullUrl: boolean
   ): boolean {
     const signature = request.headers['x-twilio-signature'] as string;
-    const wsProto = this.getForwardedProto(request) === 'https' ? 'wss' : 'ws';
-    // Twilio signs the URL as it requested it. `URL`, and so `validateRequest`,
-    // would lowercase the host and re-encode the path and query.
-    const rawUrl = `${wsProto}://${host}${request.url}`;
-    let parsed: URL;
+    // Twilio signs the URL as it requested it; the core rebuilds both forms.
+    const signed = websocketUrlAndParams(
+      this.requestParts(request, { websocket: true, raw: false })
+    );
+    const url = signed.url;
+    const params = Object.fromEntries(signed.params.map(([k = '', v = '']) => [k, v]));
+    const rawUrl = rawWebsocketUrl(this.requestParts(request, { websocket: true, raw: true }));
+
+    // A host `URL` can't parse (an out-of-range port, say) is a bad
+    // signature, not a server error.
     try {
-      parsed = new URL(rawUrl);
+      new URL(rawUrl);
     } catch {
       return false;
     }
-    const params: Record<string, string> = {};
-    parsed.searchParams.forEach((value, key) => {
-      params[key] = value;
-    });
-    const url = parsed.origin + parsed.pathname;
-
     return (
       twilio.validateRequest(authToken, signature, url, params) ||
       (acceptFullUrl &&
@@ -819,7 +847,7 @@ export class TACServer {
         return 403;
       }
       const { tac, voiceChannel } = this.single;
-      if (!this.isValidWebSocketSignature(request, host, tac.getConfig().authToken, false)) {
+      if (!this.isValidWebSocketSignature(request, tac.getConfig().authToken, false)) {
         this.fastify.log.warn(
           { url: request.url.split('?')[0], hasSignature: true },
           'WebSocket connection rejected: invalid Twilio signature'
@@ -844,9 +872,7 @@ export class TACServer {
       return 403;
     }
 
-    const verify = memoized(authToken =>
-      this.isValidWebSocketSignature(request, host, authToken, true)
-    );
+    const verify = memoized(authToken => this.isValidWebSocketSignature(request, authToken, true));
     const tac = await this.lookUpTenant(accountSid, verify);
     if (tac === 'unavailable' || tac === 'wrong-account') return 503;
     if (!tac && !verify.rejected) {
@@ -1285,4 +1311,19 @@ function bodyParserRejection(
     return { status: 400, message: 'Invalid JSON body' };
   }
   return undefined;
+}
+
+/** `text` split at the first `separator`; the second part is empty when it is absent. */
+function splitOnce(text: string, separator: string): [string, string] {
+  const at = text.indexOf(separator);
+  return at === -1 ? [text, ''] : [text.slice(0, at), text.slice(at + 1)];
+}
+
+/** A percent-decoded path, as Python's ASGI servers give it; left as sent if malformed. */
+function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
 }

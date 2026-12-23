@@ -49,9 +49,7 @@ describe('WhatsApp Channel', () => {
       content: { type: 'TEXT', text: 'hello' },
       author: { address: 'whatsapp:+15559876543', channel: 'WHATSAPP' },
       recipients:
-        recipientAddress !== undefined
-          ? [{ channel: 'WHATSAPP', address: recipientAddress }]
-          : [],
+        recipientAddress !== undefined ? [{ channel: 'WHATSAPP', address: recipientAddress }] : [],
     },
   });
 
@@ -297,7 +295,9 @@ describe('WhatsApp Channel', () => {
       };
 
       const conversationClient = tac.getConversationClient();
-      const createActionSpy = vi.spyOn(conversationClient!, 'createAction').mockResolvedValue(undefined as never);
+      const createActionSpy = vi
+        .spyOn(conversationClient!, 'createAction')
+        .mockResolvedValue(undefined as never);
 
       await channel.sendResponse(session, 'Hello from WhatsApp');
 
@@ -329,7 +329,7 @@ describe('WhatsApp Channel', () => {
           message: 'Hello',
           from: 'whatsapp:+19998887777',
         })
-      ).rejects.toThrow(/from 'whatsapp:\+19998887777' is not a configured whatsapp sender/);
+      ).rejects.toThrow(/from_ 'whatsapp:\+19998887777' is not a configured whatsapp sender/);
     });
 
     it('should initiate outbound WhatsApp conversation', async () => {
@@ -355,7 +355,9 @@ describe('WhatsApp Channel', () => {
         },
       ] as any);
 
-      const createActionSpy = vi.spyOn(conversationClient!, 'createAction').mockResolvedValue(undefined as never);
+      const createActionSpy = vi
+        .spyOn(conversationClient!, 'createAction')
+        .mockResolvedValue(undefined as never);
 
       const result = await channel.initiateOutboundConversation({
         to: 'whatsapp:+15559876543',
@@ -426,7 +428,9 @@ describe('WhatsApp Channel', () => {
         summaries: [],
         communications: [],
       };
-      const retrieveMemorySpy = vi.spyOn(tac, 'retrieveMemory').mockResolvedValue(mockMemory as any);
+      const retrieveMemorySpy = vi
+        .spyOn(tac, 'retrieveMemory')
+        .mockResolvedValue(mockMemory as any);
 
       // Mock reconcileParticipants for the new channel instance
       vi.spyOn(channelAlways as any, 'reconcileParticipants').mockResolvedValue([

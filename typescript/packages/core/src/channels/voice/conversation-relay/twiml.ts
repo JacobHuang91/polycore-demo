@@ -1,8 +1,8 @@
-import VoiceResponse from 'twilio/lib/twiml/VoiceResponse.js';
+import { conversationRelayTwiml } from '#native';
 import type { VoiceTwiMLOptionsConversationRelay } from '../../../types/index';
 import type { ConversationRelayProviderConfigOptions } from './config';
 import { studioVoiceHandoffUrl } from '../../../util/handoff-urls';
-import { TwiMLBuilderBase, filterUnsetValues, stringifyParameterValue } from '../twiml';
+import { TwiMLBuilderBase, coreTwimlOptionsJson } from '../twiml';
 
 /** Fixed default welcome greeting applied when no layer sets one. */
 const DEFAULT_WELCOME_GREETING = 'Hello! How can I assist you today?';
@@ -110,10 +110,7 @@ export class TwiMLBuilderConversationRelay extends TwiMLBuilderBase<Conversation
       throw this.missingWebsocketUrlError(caller);
     }
 
-    const options = merged.conversationId
-      ? { ...merged, conversationConfiguration: undefined }
-      : { ...merged, conversationId: undefined };
-    return this.generateTwiml(resolvedWebsocketUrl, options);
+    return this.generateTwiml(resolvedWebsocketUrl, merged);
   }
 
   /**
@@ -207,65 +204,8 @@ export class TwiMLBuilderConversationRelay extends TwiMLBuilderBase<Conversation
     websocketUrl: string,
     options: VoiceTwiMLOptionsConversationRelay
   ): string {
-    const response = new VoiceResponse();
-
-    // <Connect action=...> — actionUrl undefined means no action attribute.
-    const connect = response.connect(options.actionUrl ? { action: options.actionUrl } : {});
-
-    // Build ConversationRelay attributes. Keys on VoiceTwiMLOptionsConversationRelay are already
-    // camelCase; the Twilio SDK serializes booleans/numbers as TwiML attribute
-    // values.
-    const relayAttrs: Record<string, unknown> = { url: websocketUrl };
-    for (const field of TwiMLBuilderConversationRelay.RELAY_ATTR_FIELDS) {
-      let value = options[field];
-      if (value === undefined) {
-        continue;
-      }
-      // Twilio accepts true/false on `interruptible` for backward-compat but the
-      // documented enum is none|dtmf|speech|any. Normalize so we emit canonical
-      // values regardless of the SDK's bool serialization.
-      if (field === 'interruptible' && typeof value === 'boolean') {
-        value = value ? 'any' : 'none';
-      }
-      relayAttrs[field] = value;
-    }
-
-    // `extra` is the escape hatch for attributes not yet typed. The schema's
-    // shadow-guard rejects keys colliding with typed fields, so pass them
-    // through as-is — except `url`: it's not a VoiceTwiMLOptionsConversationRelay field (invisible to
-    // the shadow-guard) but IS the resolved WebSocket endpoint, so letting
-    // `extra.url` through would silently point the call at the wrong socket.
-    if (options.extra) {
-      for (const [key, value] of Object.entries(options.extra)) {
-        if (key === 'url') {
-          this.logger.warn(
-            'Ignoring `url` in VoiceTwiMLOptionsConversationRelay.extra; set `websocketUrl` to override the ConversationRelay URL.'
-          );
-          continue;
-        }
-        relayAttrs[key] = value;
-      }
-    }
-
-    const relay = connect.conversationRelay(relayAttrs);
-
-    // Emit <Language> children, if any.
-    if (options.languages && options.languages.length > 0) {
-      for (const lang of options.languages) {
-        const langAttrs = filterUnsetValues(lang);
-        relay.language(langAttrs);
-      }
-    }
-
-    // Emit custom parameters as <Parameter> children, skipping null/undefined.
-    if (options.customParameters) {
-      for (const [name, value] of Object.entries(options.customParameters)) {
-        if (value !== null && value !== undefined) {
-          relay.parameter({ name, value: stringifyParameterValue(value) });
-        }
-      }
-    }
-
-    return response.toString();
+    // The XML is written by the Rust core (tac_core::channels::voice::
+    // conversation_relay::twiml), the same code the Python SDK runs.
+    return conversationRelayTwiml(websocketUrl, coreTwimlOptionsJson(options));
   }
 }

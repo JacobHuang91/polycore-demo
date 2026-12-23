@@ -66,4 +66,20 @@ try {
 /** The loaded addon itself, for the test that checks every function is re-exported. */
 export { binding as _addon };
 
-export const { maskPhone, maskEmail, maskAddress } = binding;
+export const {
+  maskPhone,
+  maskEmail,
+  maskAddress,
+  conversationRelayTwiml,
+  mediaStreamsTwiml,
+  resolveOutboundFrom,
+  isUnconfiguredDialedNumber,
+  buildMemoryPrompt,
+  composeMemoryPrompt,
+  profilePrompt,
+  memoryPrompts,
+  webhookUrl,
+  websocketUrlAndParams,
+  rawWebsocketUrl,
+  websocketHost,
+} = binding;

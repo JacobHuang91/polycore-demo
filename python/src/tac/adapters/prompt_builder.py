@@ -8,6 +8,10 @@ All adapters (OpenAI, Anthropic, Bedrock, LangChain, etc.) should use MemoryProm
 to ensure consistent memory presentation across different LLM providers.
 """
 
+import json
+from typing import Any
+
+from tac import _tac_core as _core  # Rust core, compiled into this package
 from tac.adapters.options import AdapterOptions
 from tac.models.session import ConversationSession
 from tac.models.tac import TACMemoryResponse
@@ -71,26 +75,11 @@ class MemoryPromptBuilder:
         # Early return if no data to format
         if not memory_response and not (context and context.profile):
             return None
-
-        sections = []
-
-        # Get profile prompt section from ConversationSession model
-        if context:
-            trait_groups = options.get_profile_traits() if options else None
-            profile_section = context.build_profile_prompt(trait_groups)
-            if profile_section:
-                sections.append(profile_section)
-
-        # Get memory prompt sections from TACMemoryResponse model
-        if memory_response:
-            memory_sections = memory_response.build_memory_prompts()
-            sections.extend(memory_sections)
-
-        # No sections means no data to show
-        if not sections:
-            return None
-
-        return MemoryPromptBuilder._assemble_prompt(sections)
+        # Written by the core (tac_core::adapters::prompt_builder).
+        prompt: str | None = _core.build_memory_prompt(
+            _prompt_input(memory_response, context, options)
+        )
+        return prompt
 
     @staticmethod
     def compose(
@@ -109,41 +98,24 @@ class MemoryPromptBuilder:
             ...     "You are a helpful assistant", memory_response, context
             ... )
         """
-        memory_content = MemoryPromptBuilder.build(memory_response, context, options)
+        # Written by the core (tac_core::adapters::prompt_builder).
+        prompt: str = _core.compose_memory_prompt(
+            system_prompt, _prompt_input(memory_response, context, options)
+        )
+        return prompt
 
-        if not system_prompt and not memory_content:
-            return ""
 
-        if not system_prompt:
-            return memory_content or ""
-
-        if not memory_content:
-            return system_prompt
-
-        return f"{system_prompt}\n\n{memory_content}"
-
-    @staticmethod
-    def _assemble_prompt(sections: list[str]) -> str:
-        """
-        Assemble sections into final prompt with header.
-
-        Args:
-            sections: List of formatted section strings
-
-        Returns:
-            Complete prompt with header and all sections joined.
-        """
-        header = [
-            "# Customer Context",
-            (
-                "You have access to the following information about this customer "
-                "from previous interactions:"
-            ),
-            "",  # Blank line after header
-        ]
-
-        # Join sections with blank lines between them
-        body = "\n\n".join(sections)
-
-        # Combine header and body, ensuring a blank line after the header
-        return "\n".join(header) + "\n" + body
+def _prompt_input(
+    memory_response: TACMemoryResponse | None,
+    context: ConversationSession | None,
+    options: AdapterOptions | None,
+) -> str:
+    """The prompt builder's input as the core reads it (JSON)."""
+    data: dict[str, Any] = {
+        "trait_groups": options.get_profile_traits() if options else None,
+    }
+    if context and context.profile and context.profile.traits:
+        data["profile_traits"] = context.profile.traits
+    if memory_response:
+        data["memory"] = memory_response._prompt_memory()
+    return json.dumps(data, default=str)

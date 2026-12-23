@@ -1,3 +1,5 @@
+import { resolveOutboundFrom } from '#native';
+
 /**
  * Outbound sender resolution shared by messaging channels and voice providers.
  */
@@ -18,17 +20,7 @@ export function resolveOutboundSender(
   requested: string | undefined,
   options: { allowlist: string[]; default: string | undefined; channel: string }
 ): string {
-  if (requested !== undefined) {
-    if (!options.allowlist.includes(requested)) {
-      throw new Error(
-        `from '${requested}' is not a configured ${options.channel} sender; ` +
-          `configured senders: ${JSON.stringify(options.allowlist)}`
-      );
-    }
-    return requested;
-  }
-  if (options.default === undefined) {
-    throw new Error(`No default sender configured for ${options.channel}.`);
-  }
-  return options.default;
+  // The Rust core decides and writes the error text
+  // (tac_core::channels::base), the same code the Python SDK runs.
+  return resolveOutboundFrom(requested, options.allowlist, options.default, options.channel);
 }

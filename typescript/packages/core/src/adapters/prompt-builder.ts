@@ -1,5 +1,6 @@
 import { TACMemoryResponse } from '../lib/tac-memory-response';
-import { buildProfilePrompt } from '../lib/conversation-session-helpers';
+import { buildMemoryPrompt, composeMemoryPrompt } from '#native';
+import { coreJsonReplacer } from '../lib/conversation-session-helpers';
 import { ConversationSession } from '../types/conversation';
 import { AdapterOptions, getProfileTraits } from './options';
 
@@ -72,27 +73,9 @@ export class MemoryPromptBuilder {
     if (!memoryResponse && (!context || !context.profile)) {
       return '';
     }
-
-    const sections: string[] = [];
-
-    if (context) {
-      const traitGroups = getProfileTraits(options);
-      const profileSection = buildProfilePrompt(context, traitGroups);
-      if (profileSection) {
-        sections.push(profileSection);
-      }
-    }
-
-    if (memoryResponse) {
-      const memorySections = memoryResponse.buildMemoryPrompts();
-      sections.push(...memorySections);
-    }
-
-    if (sections.length === 0) {
-      return '';
-    }
-
-    return this.assemblePrompt(sections);
+    // Written by the Rust core (tac_core::adapters::prompt_builder), the same
+    // code the Python SDK runs.
+    return buildMemoryPrompt(promptInput(memoryResponse, context, options)) ?? '';
   }
 
   /**
@@ -133,34 +116,22 @@ export class MemoryPromptBuilder {
     context?: ConversationSession | null,
     options?: AdapterOptions
   ): string {
-    const memoryContent = this.build(memoryResponse, context, options);
-    const trimmedPrompt = systemPrompt?.trim() || null;
-
-    if (!trimmedPrompt && !memoryContent) {
-      return '';
-    }
-
-    if (!trimmedPrompt) {
-      return memoryContent;
-    }
-
-    if (!memoryContent) {
-      return trimmedPrompt;
-    }
-
-    return `${trimmedPrompt}\n\n${memoryContent}`;
+    return composeMemoryPrompt(systemPrompt, promptInput(memoryResponse, context, options));
   }
+}
 
-  private static assemblePrompt(sections: string[]): string {
-    const header = [
-      '# Customer Context',
-      'You have access to the following information about this customer ' +
-        'from previous interactions:',
-      '',
-    ];
-
-    const body = sections.join('\n\n');
-
-    return header.join('\n') + body;
+/** The prompt builder's input as the Rust core reads it (JSON). */
+function promptInput(
+  memoryResponse: TACMemoryResponse | null | undefined,
+  context: ConversationSession | null | undefined,
+  options: AdapterOptions | undefined
+): string {
+  const data: Record<string, unknown> = { trait_groups: getProfileTraits(options) ?? null };
+  if (context?.profile?.traits && Object.keys(context.profile.traits).length > 0) {
+    data.profile_traits = context.profile.traits;
   }
+  if (memoryResponse) {
+    data.memory = memoryResponse.promptMemory();
+  }
+  return JSON.stringify(data, coreJsonReplacer);
 }
